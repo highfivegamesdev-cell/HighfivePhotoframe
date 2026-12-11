@@ -138,6 +138,7 @@ input:focus,select:focus{border-color:var(--ink);outline:none}
 input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .btns .btn{min-height:40px;padding:0 14px;font-size:15px}
+.rotbox{margin-top:14px;padding-top:14px;border-top:2px solid var(--line)}
 .adjnote{margin:-4px 0 12px;padding:8px 12px;border-radius:12px;background:rgba(255,90,54,.12);border:2px solid #ff5a36;font-size:14px;line-height:1.35}
 .zopt{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:8px;border:2px solid var(--line);border-radius:14px}.zopt>div{flex:1;text-align:center;line-height:1.25}.zopt b{display:block;font-weight:600}.zopt span{font-size:13px;opacity:.7}.zopt .btn{min-width:44px;padding:0;font-size:22px}
 .seg{display:flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden}
@@ -177,6 +178,8 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 .bx-body{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:16px;margin-bottom:12px}
 .bx-wrap{position:relative;height:min(66vh,720px);min-height:300px;border-radius:12px;overflow:hidden;touch-action:none;border:2px solid var(--line)}
 .bx-wrap canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);cursor:crosshair}
+.bx-nav{position:absolute;top:50%;transform:translateY(-50%);left:8px;z-index:2;width:46px;height:46px;border-radius:50%;border:2px solid var(--ink);background:var(--bg);font-size:28px;line-height:1;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.25);cursor:pointer}.bx-nav.r{left:auto;right:8px}.bx-nav:disabled{opacity:.35;cursor:not-allowed}
+.bx-pg{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:2;background:var(--ink);color:var(--bg);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600}
 .bx-side{display:flex;flex-direction:column;gap:10px}.bx-side .btn{width:100%;white-space:normal;text-align:center}
 .bx-side .btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 @media(max-width:800px){.bx-body{grid-template-columns:1fr}.bx-wrap{height:52vh}}
@@ -254,11 +257,11 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
    <div class="side">
     <div class="panel">
      <h2>Add the screenshot</h2>
-     <p>Faces are found automatically and kept clear of the frame.</p>
+     <p>Faces are found automatically and kept clear of the frame. Too many people for one Zoom page? Add every screenshot and they’re combined into one photo.</p>
      <div class="shotdrop" id="shotdrop">
       <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="9" width="38" height="30" rx="5"/><circle cx="18" cy="21" r="4"/><path d="m43 33-11-10-17 16"/></svg>
-      <p style="margin:0 0 12px;color:var(--ink)">Drag the screenshot here<br><span style="color:var(--mute)">or paste it with Ctrl/Cmd + V</span></p>
-      <label class="btn acc"><input id="file-shot" type="file" accept="image/*" hidden>Choose screenshot</label>
+      <p style="margin:0 0 12px;color:var(--ink)">Drag the screenshot here, or several at once<br><span style="color:var(--mute)">or paste it with Ctrl/Cmd + V</span></p>
+      <label class="btn acc"><input id="file-shot" type="file" accept="image/*" multiple hidden>Choose screenshots</label>
      </div>
     </div>
     <div class="panel">
@@ -288,6 +291,12 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
      <label class="tog"><input type="checkbox" id="t-boxes" checked>Show Zoom boxes</label>
      <label class="tog"><input type="checkbox" id="t-peek">Peek behind the frame</label>
     </div>
+    <div class="panel" id="p-shots" hidden>
+     <h2>Screenshots</h2>
+     <p id="sh-info"></p>
+     <ul class="tlist" id="sh-list" hidden></ul>
+     <div class="btns" style="margin-bottom:0"><label class="btn"><input id="file-more" type="file" accept="image/*" multiple hidden>+ Add more screenshots</label></div>
+    </div>
     <div class="panel" id="p-tiles" hidden>
      <h2>Zoom boxes</h2>
      <p id="tl-info"></p>
@@ -312,11 +321,17 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
      <h2 id="adj-h">Adjust</h2>
      <p class="adjnote" id="adj-note" hidden></p>
      <div id="ctrls"></div>
+     <div class="row" id="gap-row" hidden><label for="r-gap">Border width</label><input type="range" id="r-gap" min="0" max="60" step="1"><input type="number" id="n-gap" min="0" max="60" step="1" aria-label="Border width between boxes in pixels"></div>
      <div class="btns">
-      <button class="btn" data-q="rl" type="button">Rotate &minus;90°</button><button class="btn" data-q="rr" type="button">Rotate +90°</button>
       <button class="btn" data-q="flip" type="button">Flip</button><button class="btn" data-q="fill" type="button">Fill window</button><button class="btn" data-q="fit" type="button">Fit whole image</button><button class="btn" data-q="preset" type="button" hidden>Reset this box</button><button class="btn ghost" data-q="pdone" type="button" hidden>Done with this box</button>
      </div>
+     <div id="em-box" hidden style="margin:4px 0 14px;padding:14px 0;border-top:2px solid var(--line);border-bottom:2px solid var(--line)">
+      <div class="btns" style="margin-bottom:6px"><button class="btn" id="em-add" type="button">+ Add empty box</button><button class="btn" id="em-rm" type="button">Remove empty box</button></div>
+      <p class="hint" id="em-note" style="margin:0"></p>
+     </div>
      <div class="btns"><button class="btn ghost" id="b-undo" type="button">Undo</button><button class="btn ghost" id="b-redo" type="button">Redo</button><button class="btn ghost" id="b-reset" type="button">Reset</button></div>
+     <div class="rotbox" id="ctrls-rot"></div>
+     <div class="btns"><button class="btn" data-q="rl" type="button">Rotate &minus;90°</button><button class="btn" data-q="rr" type="button">Rotate +90°</button></div>
     </div>
     <div class="panel">
      <h2>Empty space</h2>
@@ -354,7 +369,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
   <h2 id="bx-h">Check the Zoom boxes</h2>
   <p>Each green box should hold exactly one person’s Zoom window. Drag a box to move it, drag its corners or edges to resize it, or draw a new one.</p>
   <div class="bx-body">
-   <div class="bx-wrap checker" id="bx-wrap"><canvas id="bx-cv"></canvas></div>
+   <div class="bx-wrap checker" id="bx-wrap"><canvas id="bx-cv"></canvas><button class="bx-nav" id="bx-prev" type="button" aria-label="Previous screenshot" hidden>‹</button><button class="bx-nav r" id="bx-next" type="button" aria-label="Next screenshot" hidden>›</button><span class="bx-pg" id="bx-pg" hidden></span></div>
    <div class="bx-side">
     <p id="bx-count" style="color:var(--ink);font-weight:500"></p>
     <button class="btn" id="bx-add" type="button" aria-pressed="false">Draw a new box</button>
@@ -362,7 +377,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
     <button class="btn" id="bx-same" type="button">Make all boxes the same size</button>
     <button class="btn" id="bx-detect" type="button">Try another reading</button>
     <button class="btn ghost" id="bx-clear" type="button">Remove all boxes</button>
-    <p class="hint">Delete key removes the selected box. Arrow keys nudge it, Shift for bigger steps.</p>
+    <p class="hint">Delete key removes the selected box. Arrow keys nudge it, Shift for bigger steps. With several screenshots, use ‹ › (or ← → with no box selected) to switch screenshot.</p>
    </div>
   </div>
   <div class="mact"><button class="btn" id="bx-cancel" type="button">Cancel</button><button class="btn acc" id="bx-save" type="button">Use these boxes</button></div>
@@ -421,8 +436,9 @@ const Store={mode:'loading',frames:[],canUpload:false,
  async teamFrames(){const ok=n=>/\.(png|jpe?g|webp|gif)$/i.test(n),nice=n=>n.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ').trim()||'Untitled frame';
   const mkF=(file,name,i)=>({id:'team'+i,name,src:'frames/'+encodeURIComponent(file),thumb:'frames/'+encodeURIComponent(file),created:0,team:true});
   const m=location.hostname.match(/^([^.]+)\.github\.io$/i);
-  if(m){const seg=location.pathname.split('/').filter(Boolean)[0],repo=seg&&!/\.html?$/.test(seg)?seg:m[1]+'.github.io';
-   try{const r=await fetch('https://api.github.com/repos/'+m[1]+'/'+repo+'/contents/frames',{headers:{Accept:'application/vnd.github+json'}});
+  if(m){const parts=location.pathname.split('/').filter(Boolean);if(parts.length&&/\.html?$/i.test(parts[parts.length-1]))parts.pop();
+   const user=m[1].toLowerCase()+'.github.io',isUser=!parts.length||parts[0].toLowerCase()===user,repo=isUser?user:parts[0],dir=parts.slice(isUser&&parts[0]&&parts[0].toLowerCase()===user?1:isUser?0:1).map(decodeURIComponent).concat('frames').map(encodeURIComponent).join('/');
+   try{const r=await fetch('https://api.github.com/repos/'+m[1]+'/'+repo+'/contents/'+dir,{headers:{Accept:'application/vnd.github+json'}});
     if(r.ok){const j=await r.json();if(Array.isArray(j)){const names=j.filter(x=>x.type==='file'&&ok(x.name)).map(x=>x.name);try{localStorage.setItem('hf_team',JSON.stringify(names))}catch(e){}return names.map((n,i)=>mkF(n,nice(n),i))}}}catch(e){}
    /* GitHub limits how often one network may ask; fall back to the last list this browser saw */
    try{const c=JSON.parse(localStorage.getItem('hf_team')||'null');if(Array.isArray(c)&&c.length)return c.map((n,i)=>mkF(n,nice(n),i))}catch(e){}}
@@ -510,11 +526,11 @@ document.addEventListener('dragenter',e=>{if(!hasFiles(e)||$('#app').hidden)retu
 document.addEventListener('dragleave',e=>{if(!hasFiles(e))return;if(--dragDepth<=0){dragDepth=0;dropTarget().classList.remove('over')}});
 document.addEventListener('dragover',e=>{if(hasFiles(e))e.preventDefault()});
 document.addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();dragDepth=0;dropTarget().classList.remove('over');const fs=[...e.dataTransfer.files];if(!fs.length||$('#app').hidden)return;
- const v=document.body.dataset.view;if(v==='lib')uploadFrames(fs);else if(v==='pv'||v==='ed')useShot(fs[0])});
-document.addEventListener('paste',e=>{const v=document.body.dataset.view;if(v!=='pv'&&v!=='ed')return;const f=[...(e.clipboardData&&e.clipboardData.files||[])].find(x=>x.type.startsWith('image/'));if(f){e.preventDefault();useShot(f)}});
+ const v=document.body.dataset.view;if(v==='lib')uploadFrames(fs);else if(v==='pv')useShots(fs,false);else if(v==='ed')useShots(fs,true)});
+document.addEventListener('paste',e=>{const v=document.body.dataset.view;if(v!=='pv'&&v!=='ed')return;const f=[...(e.clipboardData&&e.clipboardData.files||[])].find(x=>x.type.startsWith('image/'));if(f){e.preventDefault();useShots([f],v==='ed')}});
 
 /* ---------- frame analysis: find the see-through window ---------- */
-const cur={boxPri:8,f:null,F:null,Fp:null,shot:null,S:null,sf:[],zt:null,layout:'whole',grid:null,dest:[],sel:-1,comp:null,t:null,faces:[],fill:'blur',hist:[],hi:-1,detecting:false};
+const cur={empties:0,boxPri:8,f:null,F:null,Fp:null,shot:null,S:null,sf:[],zt:null,layout:'whole',grid:null,dest:[],sel:-1,comp:null,t:null,faces:[],fill:'blur',hist:[],hi:-1,detecting:false};
 async function fetchImg(src){try{const r=await fetch(src);if(!r.ok)throw 0;const u=URL.createObjectURL(await r.blob());return await loadImg(u)}catch(e){return loadImg(src)}}
 async function analyzeFrame(f){const img=await fetchImg(f.src);let W=img.naturalWidth,H=img.naturalHeight;
  const small=(c,w,h)=>{const s=mk(w,h);s.getContext('2d').drawImage(c,0,0,s.width,s.height);return s.getContext('2d').getImageData(0,0,s.width,s.height).data};
@@ -553,7 +569,8 @@ function openPreview(f){cur.f=f;cur.shot=null;cur.faces=[];$('#pv-name').textCon
   loadFaceAI().then(()=>{facts[2]=['ok','Face finder ready'];if(cur.f===f)renderFacts(facts)},()=>{facts[2]=['warn','Face finder couldn’t start here. You can still place the photo by hand.'];if(cur.f===f)renderFacts(facts)})
  }).catch(()=>{$('#pv-facts').innerHTML='<li><span class="dot bad"></span>This frame file couldn’t be opened.</li>'})}
 function renderFacts(a){$('#pv-facts').innerHTML=a.map(([c,t])=>`<li><span class="dot ${c}"></span><span>${esc(t)}</span></li>`).join('')}
-$('#file-shot').addEventListener('change',e=>{if(e.target.files[0])useShot(e.target.files[0]);e.target.value=''});
+$('#file-shot').addEventListener('change',e=>{if(e.target.files.length)useShots([...e.target.files],false);e.target.value=''});
+$('#file-more').addEventListener('change',e=>{if(e.target.files.length)useShots([...e.target.files],true);e.target.value=''});
 
 /* ---------- face finding ---------- */
 let faceReady=null;
@@ -604,8 +621,8 @@ function autoFit(){const F=cur.F,S=cur.S,O=F.O,iw=S.w,ih=S.h,sC=coverScale(),ocx
    2. Split the screenshot along runs of background (rows, then columns, recursively) to get candidate boxes.
    3. Keep video-shaped boxes, group them by size, and use Zoom's regular grid (equal boxes, equal gaps,
       last row centred) to fill in boxes that blend into the background, such as cameras that are off. */
-const newTile=(x,y,w,h)=>({x,y,w,h,z:1,cx:x+w/2,cy:y+h/2,hidden:false,faces:[],r:0,fl:1,ps:1,psx:1,psy:1,ox:0,oy:0});
-const PT0={r:0,fl:1,ps:1,psx:1,psy:1,ox:0,oy:0},PTK=Object.keys(PT0);
+const newTile=(x,y,w,h)=>({x,y,w,h,z:1,cx:x+w/2,cy:y+h/2,hidden:false,faces:[],r:0,fl:1,ps:1,psx:1,psy:1,ox:0,oy:0,ew:1});
+const PT0={r:0,fl:1,ps:1,psx:1,psy:1,ox:0,oy:0,ew:1},PTK=Object.keys(PT0);
 function sortTiles(ts){const mh=med(ts.map(t=>t.h))||1;return ts.sort((a,b)=>Math.abs(a.y-b.y)<mh/2?a.x-b.x:a.y-b.y)}
 function detectTiles(img){const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,k=Math.min(1,2000/Math.max(iw,ih)),W=Math.round(iw*k),H=Math.round(ih*k);
  const cvs=mk(W,H),c2=cvs.getContext('2d',{willReadFrequently:true});c2.drawImage(img,0,0,W,H);const d=c2.getImageData(0,0,W,H).data;
@@ -687,20 +704,22 @@ function autoZoom(T,a){const U=faceUnion(T);if(!U){T.z=1;T.cx=T.x+T.w/2;T.cy=T.y
  const b=baseCrop(T,a),need=Math.max(U.w/.75,U.h/.7*a);T.z=Math.max(1,Math.min(2.2,b.w/need));T.cx=U.x+U.w/2;T.cy=U.y+U.h/2}
 /* lay the tiles out in a fresh grid that fits the frame's window, skipping cells the frame covers
    and never squashing a tile so far that people get cut off */
-function gridLayout(){const F=cur.F,O=F.O,W=Math.round(O.w),H=Math.round(O.h),Z=cur.zt,vis=Z.tiles.map((T,i)=>i).filter(i=>!Z.tiles[i].hidden),n=vis.length;
- if(!n)return{W,H,cells:[],assign:[],r:0,c:0};
- const a0=med(Z.tiles.map(T=>T.w/T.h)),g=Math.max(2,Math.round(Math.min(W,H)*.012)),nf=Math.max(1,vis.reduce((s,i)=>s+Z.tiles[i].faces.length,0));
+function gridLayout(ord){const F=cur.F,O=F.O,W=Math.round(O.w),H=Math.round(O.h),Z=cur.zt;let vis=Z.tiles.map((T,i)=>i).filter(i=>!Z.tiles[i].hidden&&!Z.tiles[i].empty),evis=Z.tiles.map((T,i)=>i).filter(i=>Z.tiles[i].empty);
+ if(ord){const ix=T=>Z.tiles.indexOf(T);vis=ord.fill.map(ix).filter(i=>i>=0&&!Z.tiles[i].hidden);evis=ord.corner.map(ix).filter(i=>i>=0)}
+ const n=vis.filter(i=>!Z.tiles[i].empty).length,ne=evis.length,nt=vis.length+ne;
+ if(!n)return{W,H,cells:[],assign:[],empty:[],r:0,c:0};
+ const a0=med(Z.tiles.filter(T=>!T.empty).map(T=>T.w/T.h)),g=cur.gap!=null?Math.max(0,cur.gap):Math.max(2,Math.round(Math.min(W,H)*.012)),nf=Math.max(1,vis.reduce((s,i)=>s+Z.tiles[i].faces.length,0));
  const cellVis=cl=>{let v=0;for(let i=0;i<8;i++)for(let j=0;j<8;j++)if(F.noWindow||visAt(F,O.x+cl.x+cl.w*(i+.5)/8,O.y+cl.y+cl.h*(j+.5)/8))v++;return v/64};
- const faceFit=cells=>{let kept=0,mn=1,sum=0,cnt=0;cells.forEach((D,k)=>{const T=Z.tiles[vis[k]],tmp={...T};autoZoom(tmp,D.w/D.h);const cr=cropFor(tmp,D),sc=D.w/cr.w;
+ const faceFit=cells=>{let kept=0,mn=1,sum=0,cnt=0;cells.forEach((D,k)=>{const T=Z.tiles[vis[k]];if(T.empty)return;const tmp={...T};autoZoom(tmp,D.w/D.h);const cr=cropFor(tmp,D),sc=D.w/cr.w;
   for(const fi of T.faces){const b=cur.faces[fi];if(b.x+b.w/2<cr.x||b.x+b.w/2>cr.x+cr.w||b.y+b.h/2<cr.y||b.y+b.h/2>cr.y+cr.h)continue;kept++;
    const e=expand(b,cur.shot.w,cur.shot.h);let v=0;for(let i=0;i<3;i++)for(let j=0;j<3;j++){const px=Math.min(cr.x+cr.w,Math.max(cr.x,e.x+e.w*(i+.5)/3)),py=Math.min(cr.y+cr.h,Math.max(cr.y,e.y+e.h*(j+.5)/3));if(F.noWindow||visAt(F,O.x+D.x+(px-cr.x)*sc,O.y+D.y+(py-cr.y)*sc))v++}
    v/=9;mn=Math.min(mn,v);sum+=v;cnt++}});return{ret:kept/nf,mn,mean:cnt?sum/cnt:1}};
  let best=null;
  /* only compact layouts: every row is filled edge to edge, or the one short row is centred, so there are never holes in the middle.
     "Stretched" rows give the short rows wider boxes so the whole block is a perfect rectangle. */
- for(let r=1;r<=n;r++){const c=Math.ceil(n/r);if((r-1)*c>=n)continue;
+ for(let r=1;r<=nt;r++){const c=Math.ceil(nt/r);if((r-1)*c>=nt)continue;
   const sw=(W-(c+1)*g)/c,sh=(H-(r+1)*g)/r;if(sw<16||sh<16)continue;
-  const a=Math.max(a0/1.3,Math.min(a0*1.3,sw/sh)),cw0=Math.min(sw,sh*a),m=n-(r-1)*c,base=Math.floor(n/r),ex=n%r;
+  const a=Math.max(a0/1.3,Math.min(a0*1.3,sw/sh)),cw0=Math.min(sw,sh*a),m=nt-(r-1)*c,base=Math.floor(nt/r),ex=nt%r;
   const pats=[];if(m===c)pats.push({k:'rect',rows:Array(r).fill(c)});
   else{pats.push({k:'centre',rows:[...Array(r-1).fill(c),m]});if(r>1)pats.push({k:'centre',rows:[m,...Array(r-1).fill(c)]});
    if(ex){const big=Array(ex).fill(base+1),sm=Array(r-ex).fill(base);pats.push({k:'stretch',rows:[...big,...sm]});pats.push({k:'stretch',rows:[...sm,...big]})}}
@@ -709,32 +728,59 @@ function gridLayout(){const F=cur.F,O=F.O,W=Math.round(O.w),H=Math.round(O.h),Z=
    for(const P of pats){const cells=[];let dist=0;
     P.rows.forEach((k,y)=>{const w=P.k==='stretch'?(bw-(k-1)*g)/k:cw,x0=P.k==='stretch'?ox:ox+(bw-(k*w+(k-1)*g))/2;dist+=Math.abs(Math.log(w/ch/a0))*k;for(let x=0;x<k;x++)cells.push({x:x0+x*(w+g),y:oy+y*(ch+g),w,h:ch})});
     if(P.k==='stretch'&&cells.some(cl=>cl.w/cl.h>a0*1.8))continue;
-    const v=cells.map(cellVis),mn=Math.min(...v),mean=v.reduce((p,q)=>p+q,0)/n,area=cells.reduce((p,cl)=>p+cl.w*cl.h,0);
-    const ff=faceFit(cells),sc=10*ff.mn+5*ff.mean+14*ff.ret+cur.boxPri*(mn>=.99?1:mn-.3)-6*v.filter(x=>x<.99).length+1.5*mean-1.2*dist/n+3*Math.log(area/(W*H))+(P.k==='centre'?-1.5:0);
-    if(!best||sc>best.sc)best={sc,cells,r,c,rows:P.rows}}}}
- return{W,H,r:best.r,c:best.c,rows:best.rows,assign:vis,cells:best.cells.map(cl=>({x:Math.round(cl.x),y:Math.round(cl.y),w:Math.round(cl.w),h:Math.round(cl.h)}))}}
+    const E=emptyCells(P.rows,ne),pc=cells.filter((cl,j)=>!E.has(j)),ec=cells.filter((cl,j)=>E.has(j));
+    const v=cells.map(cellVis),mn=Math.min(...v),mean=v.reduce((p,q)=>p+q,0)/nt,area=cells.reduce((p,cl)=>p+cl.w*cl.h,0);
+    const ff=faceFit(pc),sc=10*ff.mn+5*ff.mean+14*ff.ret+cur.boxPri*(mn>=.99?1:mn-.3)-6*v.filter(x=>x<.99).length+1.5*mean-1.2*dist/n+3*Math.log(area/(W*H))+(P.k==='centre'?-1.5:0);
+    if(!best||sc>best.sc)best={sc,cells:pc,ec,r,c,rows:P.rows,k:P.k}}}}
+ const rd=cl=>({x:Math.round(cl.x),y:Math.round(cl.y),w:Math.round(cl.w),h:Math.round(cl.h)});
+ const cl=best.cells.concat(best.ec).map(rd);return{W,H,g,k:best.k,r:best.r,c:best.c,rows:best.rows,assign:vis.concat(evis),cells:cl,base:cl.map(c=>({...c}))}}
+/* border width: re-space the current grid with a new gap between the boxes, keeping its rows, its outer edges and who sits where */
+function respace(gr,g){const B=gr.base;if(!B||!B.length)return;const rows=[];B.forEach(c=>{let R=rows.find(R=>Math.abs(R.y-c.y)<c.h/2);if(!R){R={y:c.y,cs:[]};rows.push(R)}R.cs.push(c)});rows.sort((a,b)=>a.y-b.y);rows.forEach(R=>R.cs.sort((a,b)=>a.x-b.x));
+ const x0=Math.min(...B.map(c=>c.x)),y0=Math.min(...B.map(c=>c.y)),bw=Math.max(...B.map(c=>c.x+c.w))-x0,bh=Math.max(...B.map(c=>c.y+c.h))-y0,n=rows.length,cmax=Math.max(...rows.map(R=>R.cs.length));
+ const ch=Math.max(4,(bh-(n-1)*g)/n),cw=Math.max(4,(bw-(cmax-1)*g)/cmax);
+ rows.forEach((R,r)=>{const k=R.cs.length,full=R.cs[0].x-x0<2&&x0+bw-(R.cs[k-1].x+R.cs[k-1].w)<2,w=k===cmax||!full?cw:(bw-(k-1)*g)/k,sx=x0+(bw-(k*w+(k-1)*g))/2;
+  R.cs.forEach((c,q)=>{const nx=Math.round(sx+q*(w+g)),ny=Math.round(y0+r*(ch+g));c.x=nx;c.y=ny;c.w=Math.round(sx+q*(w+g)+w)-nx;c.h=Math.round(y0+r*(ch+g)+ch)-ny})});gr.g=g}
+/* a thinner empty box gives its width to the people in the same row, so every row still runs edge to edge.
+   Heights never change, and nobody's box is stretched more than 50% wider. */
+function ewCells(g){const Z=cur.zt,B=g.base;if(!B||!Z)return g.cells;const out=B.map(c=>({...c})),T=j=>Z.tiles[g.assign[j]],ew=t=>t&&t.empty?Math.max(.2,Math.min(1,t.ew??1)):1,rows=new Map();
+ B.forEach((c,j)=>{let k=[...rows.keys()].find(y=>Math.abs(y-c.y)<c.h/2);if(k===undefined){k=c.y;rows.set(k,[])}rows.get(k).push(j)});
+ for(const R of rows.values()){R.sort((a,b)=>B[a].x-B[b].x);const em=R.filter(j=>ew(T(j))<1);if(!em.length)continue;const pp=R.filter(j=>T(j)&&!T(j).empty);
+  const want=em.reduce((s,j)=>s+B[j].w*(1-ew(T(j))),0),f=pp.length?Math.min(1,pp.reduce((s,j)=>s+B[j].w*.5,0)/want):1;
+  const W=j=>ew(T(j))<1?B[j].w*(1-(1-ew(T(j)))*f):B[j].w,freed=em.reduce((s,j)=>s+B[j].w-W(j),0),add=pp.length?freed/pp.length:0;
+  const gap=R.length>1?B[R[1]].x-(B[R[0]].x+B[R[0]].w):0,x0=B[R[0]].x,span=B[R[R.length-1]].x+B[R[R.length-1]].w-x0,ws=R.map(j=>pp.includes(j)?B[j].w+add:W(j));
+  let x=x0+(pp.length?0:(span-(ws.reduce((a,b)=>a+b,0)+gap*(R.length-1)))/2);R.forEach((j,q)=>{out[j].x=Math.round(x);out[j].w=Math.round(x+ws[q])-Math.round(x);x+=ws[q]+gap});if(pp.length){const L=out[R[R.length-1]];L.w=x0+span-L.x}}
+ return out}
+/* empty boxes sit in the bottom corners: bottom-right first, then bottom-left, then working inwards (and up a row if needed) */
+function emptyCells(rows,ne){const E=new Set();if(!ne)return E;let start=rows.reduce((a,k)=>a+k,0);
+ for(let y=rows.length-1;y>=0&&E.size<ne;y--){const k=rows[y];start-=k;for(let q=0;q<k&&E.size<ne;q++)E.add(start+(q%2?Math.floor(q/2):k-1-Math.floor(q/2)))}return E}
 /* build the picture that goes behind the frame for the current layout */
 function rebuild(){const sh=cur.shot,Z=cur.zt;cur.dest=[];
- if(!sh)return;if(cur.layout==='whole'||!Z){cur.S=sh;cur.sf=cur.faces;if(Z)cur.dest=Z.tiles.map(T=>({x:T.x,y:T.y,w:T.w,h:T.h}));return}
+ if(!sh)return;if(cur.layout==='whole'||!Z){cur.S=sh;cur.sf=cur.faces;if(Z)cur.dest=Z.tiles.map(T=>T.empty?null:{x:T.x,y:T.y,w:T.w,h:T.h});return}
  let W,H,cells=Z.tiles.map(()=>null);
- if(cur.layout==='keep'){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const live=Z.tiles.filter(T=>!T.hidden);for(const T of(live.length?live:Z.tiles)){x0=Math.min(x0,T.x);y0=Math.min(y0,T.y);x1=Math.max(x1,T.x+T.w);y1=Math.max(y1,T.y+T.h)}const pd=Math.round(Math.min(sh.w,sh.h)*.006);x0=Math.max(0,x0-pd);y0=Math.max(0,y0-pd);cur.keepO={x:x0,y:y0};W=Math.min(sh.w,x1+pd)-x0;H=Math.min(sh.h,y1+pd)-y0;Z.tiles.forEach((T,i)=>{if(!T.hidden)cells[i]={x:T.x-x0,y:T.y-y0,w:T.w,h:T.h}})}
- else{const gr=cur.grid;W=gr.W;H=gr.H;gr.assign.forEach((ti,ci)=>{if(gr.cells[ci])cells[ti]=gr.cells[ci]})}
+ if(cur.layout==='keep'){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const live=Z.tiles.filter(T=>!T.hidden&&!T.empty);for(const T of(live.length?live:Z.tiles.filter(T=>!T.empty))){x0=Math.min(x0,T.x);y0=Math.min(y0,T.y);x1=Math.max(x1,T.x+T.w);y1=Math.max(y1,T.y+T.h)}const pd=Math.round(Math.min(sh.w,sh.h)*.006);x0=Math.max(0,x0-pd);y0=Math.max(0,y0-pd);cur.keepO={x:x0,y:y0};W=Math.min(sh.w,x1+pd)-x0;H=Math.min(sh.h,y1+pd)-y0;Z.tiles.forEach((T,i)=>{if(!T.hidden&&!T.empty)cells[i]={x:T.x-x0,y:T.y-y0,w:T.w,h:T.h}})}
+ else{const gr=cur.grid;if(gr.base)gr.cells=ewCells(gr);W=gr.W;H=gr.H;gr.assign.forEach((ti,ci)=>{if(gr.cells[ci])cells[ti]=gr.cells[ci]})}
  if(!cur.comp||cur.comp.width!==Math.round(W)||cur.comp.height!==Math.round(H))cur.comp=mk(W,H);
  const c=cur.comp,x=c.getContext('2d'),sf=[];x.clearRect(0,0,c.width,c.height);
- x.fillStyle=cur.layout==='keep'?Z.bg:cur.fill==='white'?'#ffffff':'#161616';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';
+ x.fillStyle=cur.layout==='keep'?Z.bg:cur.fill==='white'?'#ffffff':cur.fill==='black'?'#000000':'#161616';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';
  Z.tiles.forEach((T,i)=>{cur.dest[i]=cells[i]});
  const order=Z.tiles.map((T,i)=>i).filter(i=>i!==cur.sel);if(cur.sel>=0)order.push(cur.sel);
  order.forEach(i=>{const T=Z.tiles[i],D=cells[i];if(!D)return;const cr=cropFor(T,D),r=Math.min(D.w,D.h)*.035;
-  x.save();const pcx=D.x+D.w/2,pcy=D.y+D.h/2;x.translate(pcx+T.ox,pcy+T.oy);x.rotate(T.r*Math.PI/180);x.scale(T.ps*T.psx*T.fl,T.ps*T.psy);x.translate(-pcx,-pcy);x.beginPath();if(x.roundRect)x.roundRect(D.x,D.y,D.w,D.h,r);else x.rect(D.x,D.y,D.w,D.h);x.clip();x.drawImage(sh.img,cr.x,cr.y,cr.w,cr.h,D.x,D.y,D.w,D.h);x.restore();
+  x.save();const pcx=D.x+D.w/2,pcy=D.y+D.h/2;x.translate(pcx+T.ox,pcy+T.oy);x.rotate(T.r*Math.PI/180);x.scale(T.ps*T.psx*T.fl,T.ps*T.psy);x.translate(-pcx,-pcy);x.beginPath();if(x.roundRect)x.roundRect(D.x,D.y,D.w,D.h,r);else x.rect(D.x,D.y,D.w,D.h);x.clip();if(!T.empty)x.drawImage(sh.img,cr.x,cr.y,cr.w,cr.h,D.x,D.y,D.w,D.h);x.restore();
   const k=D.w/cr.w;for(const fi of T.faces){const b=cur.faces[fi],mx=b.x+b.w/2,my=b.y+b.h/2;if(mx<cr.x||mx>cr.x+cr.w||my<cr.y||my>cr.y+cr.h)continue;const fx=D.x+(b.x-cr.x)*k,fy=D.y+(b.y-cr.y)*k,x0=Math.max(D.x,fx),y0=Math.max(D.y,fy),R={x:x0,y:y0,w:Math.min(D.x+D.w,fx+b.w*k)-x0,h:Math.min(D.y+D.h,fy+b.h*k)-y0};sf.push({...aabb(pCorners(i,R)),clip:aabb(pCorners(i))})}});
  const tn=cur.compTiny||(cur.compTiny=mk(8,8)),m=Math.max(c.width,c.height);tn.width=Math.max(8,Math.round(24*c.width/m));tn.height=Math.max(8,Math.round(24*c.height/m));tn.getContext('2d').drawImage(c,0,0,tn.width,tn.height);
  cur.S={img:c,w:c.width,h:c.height,tiny:tn};cur.sf=sf}
+/* empty boxes are real panels (flag empty) kept at the end of the tile list, so they can be swapped, moved, scaled and rotated like anyone else */
+const realTiles=()=>cur.zt?cur.zt.tiles.filter(T=>!T.empty):[];
+function syncEmpties(){const Z=cur.zt;if(!Z)return;const want=cur.empties||0,have=Z.tiles.filter(T=>T.empty);
+ if(have.length>want){let k=have.length-want;for(let i=Z.tiles.length-1;i>=0&&k>0;i--)if(Z.tiles[i].empty){Z.tiles.splice(i,1);k--}}
+ else if(have.length<want){const rt=Z.tiles.filter(T=>!T.empty),w=med(rt.map(T=>T.w))||160,h=med(rt.map(T=>T.h))||90;for(let k=have.length;k<want;k++){const T=newTile(-1e7,-1e7,w,h);T.empty=true;T.faces=[];Z.tiles.push(T)}}
+ const r=Z.tiles.filter(T=>!T.empty),e=Z.tiles.filter(T=>T.empty);Z.tiles=r.concat(e)}
 /* place everything for a layout; with no layout given, try each and keep the best */
-function placeLayout(L){const Z=cur.zt;cur.layout=Z?L:'whole';
+function placeLayout(L){syncEmpties();const Z=cur.zt;cur.layout=Z?L:'whole';
  if(cur.layout==='grid'){cur.grid=gridLayout();const a=cur.grid.cells[0];Z.tiles.forEach(T=>autoZoom(T,a?a.w/a.h:T.w/T.h))}
  else if(cur.layout==='keep')Z.tiles.forEach(T=>autoZoom(T,T.w/T.h));
  rebuild();cur.t=cur.layout==='grid'?baseT(coverScale()):autoFit()}
-function runAI(L){if(L==='whole'&&cur.zt&&cur.zt.tiles.some(T=>T.hidden))L=undefined;if(L||!cur.zt){placeLayout(L||'whole');return}
+function runAI(L){if((multi()||cur.empties)&&cur.zt){placeLayout('grid');return}if(L==='whole'&&cur.zt&&cur.zt.tiles.some(T=>T.hidden))L=undefined;if(L||!cur.zt){placeLayout(L||'whole');return}
  let best=null;const anyOut=cur.zt.tiles.some(T=>T.hidden);for(const l of(anyOut?['keep','grid']:['keep','grid','whole'])){placeLayout(l);const a=assess(),v=a.vis,mn=v.length?Math.min(...v):1,mean=v.length?v.reduce((p,q)=>p+q,0)/v.length:1;
   const tv=boxVis().filter(v=>v!==null),tmn=tv.length?Math.min(...tv):1,fs=cur.sf.length?med(cur.sf.map(b=>b.h))*cur.t.s/cur.F.O.h:0,sc=10*mn+4*mean+6*a.cov+cur.boxPri*(tmn>=.98?1:tmn-.3)-3*tv.filter(v=>v<.98).length+20*fs+(l==='whole'?-2:0);if(!best||sc>best.sc)best={sc,l}}
  placeLayout(best.l)}
@@ -755,18 +801,20 @@ function compose(ctx,k,o={}){const F=cur.F,S=cur.S,t=cur.t,O=F.O;ctx.save();ctx.
  ctx.globalAlpha=o.peek?.3:1;ctx.drawImage(F.canvas,0,0);ctx.globalAlpha=1;
  if(o.faces&&S&&t&&o.vis){cur.sf.forEach((b,i)=>{let e=expand(b,S.w,S.h);if(b.clip){const D=b.clip,x0=Math.max(D.x,e.x),y0=Math.max(D.y,e.y);e={x:x0,y:y0,w:Math.min(D.x+D.w,e.x+e.w)-x0,h:Math.min(D.y+D.h,e.y+e.h)-y0}}quad(e,k,ctx);ctx.lineWidth=2.5/k;ctx.setLineDash(o.vis[i]>=.95?[]:[8/k,5/k]);ctx.strokeStyle=o.vis[i]>=.95?'#22c55e':'#f43f5e';ctx.stroke()})}
  if(o.ui&&S&&t&&o.tv&&cur.zt){const dpr=Math.min(2,window.devicePixelRatio||1),fz=13*dpr/k;ctx.font='700 '+fz+'px Rubik,sans-serif';ctx.textBaseline='top';
-  cur.dest.forEach((D,i)=>{if(!D||i===cur.sel&&cur.layout!=='whole')return;const v=o.tv[i],col=v>=.98?'#22c55e':v>=.6?'#f59e0b':'#f43f5e';const cs=quadI(i,ctx);ctx.setLineDash(v>=.98?[]:[7/k,5/k]);ctx.lineWidth=2/k;ctx.strokeStyle=col;ctx.stroke();ctx.setLineDash([]);
-   const[lx,ly]=cs[0],tx=String(i+1),tw=ctx.measureText(tx).width+fz*.8;ctx.fillStyle=col;ctx.fillRect(lx,ly,tw,fz*1.4);ctx.fillStyle='#fff';ctx.fillText(tx,lx+fz*.4,ly+fz*.22)})}
- if(o.ui&&S&&t){ctx.setLineDash([]);const D=cur.layout!=='whole'&&cur.dest[cur.sel];if(D){const cs=quadI(cur.sel,ctx);ctx.lineWidth=4/k;ctx.strokeStyle='#ff5a36';ctx.stroke();const dpr=Math.min(2,window.devicePixelRatio||1),fz=13*dpr/k;ctx.font='700 '+fz+'px Rubik,sans-serif';ctx.textBaseline='top';const tx=String(cur.sel+1),tw=ctx.measureText(tx).width+fz*.8;ctx.fillStyle='#ff5a36';ctx.fillRect(cs[0][0],cs[0][1],tw,fz*1.4);ctx.fillStyle='#fff';ctx.fillText(tx,cs[0][0]+fz*.4,cs[0][1]+fz*.22)}
+  cur.dest.forEach((D,i)=>{if(!D||i===cur.sel&&cur.layout!=='whole')return;const em=cur.zt.tiles[i]&&cur.zt.tiles[i].empty,v=em?1:o.tv[i],col=em?'#9ca3af':v>=.98?'#22c55e':v>=.6?'#f59e0b':'#f43f5e';const cs=quadI(i,ctx);ctx.setLineDash(em||v<.98?[7/k,5/k]:[]);ctx.lineWidth=2/k;ctx.strokeStyle=col;ctx.stroke();ctx.setLineDash([]);
+   const[lx,ly]=cs[0],tx=tileLabel(i),tw=ctx.measureText(tx).width+fz*.8;ctx.fillStyle=col;ctx.fillRect(lx,ly,tw,fz*1.4);ctx.fillStyle='#fff';ctx.fillText(tx,lx+fz*.4,ly+fz*.22)})}
+ if(o.ui&&S&&t){ctx.setLineDash([]);const D=cur.layout!=='whole'&&cur.dest[cur.sel];if(D){const cs=quadI(cur.sel,ctx);ctx.lineWidth=4/k;ctx.strokeStyle='#ff5a36';ctx.stroke();const dpr=Math.min(2,window.devicePixelRatio||1),fz=13*dpr/k;ctx.font='700 '+fz+'px Rubik,sans-serif';ctx.textBaseline='top';const tx=tileLabel(cur.sel),tw=ctx.measureText(tx).width+fz*.8;ctx.fillStyle='#ff5a36';ctx.fillRect(cs[0][0],cs[0][1],tw,fz*1.4);ctx.fillStyle='#fff';ctx.fillText(tx,cs[0][0]+fz*.4,cs[0][1]+fz*.22)}
   if(drag&&drag.kind==='swap'&&drag.moved){const T=cur.dest[drag.over];if(T&&drag.over!==drag.i){quadI(drag.over,ctx);ctx.fillStyle='rgba(255,90,54,.3)';ctx.fill();ctx.setLineDash([10/k,6/k]);ctx.lineWidth=4/k;ctx.strokeStyle='#ff5a36';ctx.stroke()}}}
  ctx.restore()}
-function boxVis(){if(!cur.zt||!cur.t)return[];return cur.zt.tiles.map((T,i)=>{const D=cur.dest[i];if(!D)return null;let v=0;for(let a=0;a<8;a++)for(let b=0;b<8;b++){const[fx,fy]=toFrame(...pT(i,D.x+D.w*(a+.5)/8,D.y+D.h*(b+.5)/8),cur.t,cur.S);if(visAt(cur.F,fx,fy))v++}return v/64})}
+const emptyNo=i=>cur.zt.tiles.slice(0,i+1).filter(T=>T.empty).length;
+const tileLabel=i=>{const T=cur.zt&&cur.zt.tiles[i];return T&&T.empty?'Empty '+emptyNo(i):String(i+1-(cur.zt?cur.zt.tiles.slice(0,i).filter(T=>T.empty).length:0))};
+function boxVis(){if(!cur.zt||!cur.t)return[];return cur.zt.tiles.map((T,i)=>{const D=cur.dest[i];if(!D||T.empty)return null;let v=0;for(let a=0;a<8;a++)for(let b=0;b<8;b++){const[fx,fy]=toFrame(...pT(i,D.x+D.w*(a+.5)/8,D.y+D.h*(b+.5)/8),cur.t,cur.S);if(visAt(cur.F,fx,fy))v++}return v/64})}
 let listHTML='';
 function renderBoxList(tv){const Z=cur.zt,L=$('#tl-list');if(!Z||cur.detecting){L.hidden=true;$('#tl-rmhint').hidden=true;$('#tl-sum').hidden=true;$('#tl-fix').hidden=true;return}
- let cut=0;const rows=Z.tiles.map((T,i)=>{const v=tv[i];let c,m;if(T.hidden){c='';m='Removed'}else if(v>=.98){c='ok';m='In view'}else if(v>=.6){c='warn';m=Math.round((1-v)*100)+'% cut off';cut++}else{c='bad';m=v<.03?'Hidden by frame':'Mostly hidden';cut++}
-  const f=T.faces.length;return`<li${T.hidden?' class="out"':''}><button type="button" data-i="${i}"${i===cur.sel?' class="on"':''}><span class="dot ${c}"></span><b>Box ${i+1}</b><span>${f?f+' face'+(f>1?'s':''):'no face'}</span><span class="m">${m}</span></button><button type="button" class="rm" data-rm="${i}" aria-label="${T.hidden?'Bring back':'Remove'} box ${i+1}" title="${T.hidden?'Bring back into the photo':'Remove from the photo'}">${T.hidden?'↺':'✕'}</button></li>`}).join('');
+ let cut=0;const rows=Z.tiles.map((T,i)=>{if(T.empty)return`<li><button type="button" data-i="${i}"${i===cur.sel?' class="on"':''}><span class="dot"></span><b>${tileLabel(i)}</b><span>blank box</span><span class="m">Empty</span></button><button type="button" class="rm" data-rm="${i}" aria-label="Remove ${tileLabel(i)}" title="Remove this empty box">✕</button></li>`;const v=tv[i];let c,m;if(T.hidden){c='';m='Removed'}else if(v>=.98){c='ok';m='In view'}else if(v>=.6){c='warn';m=Math.round((1-v)*100)+'% cut off';cut++}else{c='bad';m=v<.03?'Hidden by frame':'Mostly hidden';cut++}
+  const f=T.faces.length;if(T.hidden&&T.dup)m='Repeat';const pgTag=multi()?' · S'+(pageAt(T.x+T.w/2,T.y+T.h/2)+1):'';return`<li${T.hidden?' class="out"':''}><button type="button" data-i="${i}"${i===cur.sel?' class="on"':''}><span class="dot ${c}"></span><b>Box ${tileLabel(i)}</b><span>${f?f+' face'+(f>1?'s':''):'no face'}${pgTag}</span><span class="m">${m}</span></button><button type="button" class="rm" data-rm="${i}" aria-label="${T.hidden?'Bring back':'Remove'} box ${i+1}" title="${T.hidden?'Bring back into the photo':'Remove from the photo'}">${T.hidden?'↺':'✕'}</button></li>`}).join('');
  if(rows!==listHTML){listHTML=rows;L.innerHTML=rows}L.hidden=false;$('#tl-rmhint').hidden=false;
- const S=$('#tl-sum');S.hidden=false;const nIn=Z.tiles.filter(T=>!T.hidden).length,nOut=Z.tiles.length-nIn,os=nOut?' '+nOut+' removed.':'';S.textContent=(cut?cut+' of '+nIn+' boxes are cut off by the frame.':'All '+nIn+' boxes are fully in view.')+os;$('#tl-fix').hidden=!cut}
+ const S=$('#tl-sum');S.hidden=false;const RT=Z.tiles.filter(T=>!T.empty),nIn=RT.filter(T=>!T.hidden).length,nOut=RT.length-nIn,os=nOut?' '+nOut+' removed.':'';S.textContent=(cut?cut+' of '+nIn+' boxes are cut off by the frame.':'All '+nIn+' boxes are fully in view.')+os;$('#tl-fix').hidden=!cut}
 let raf=0;function draw(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(!cur.F)return;let a=null,tv=[];if(cur.S&&cur.t){a=assess();tv=boxVis();status(a);renderBoxList(tv)}
  compose(cx,view.k,{peek:$('#t-peek').checked,faces:$('#t-faces').checked,vis:a&&a.vis,tv:$('#t-boxes').checked?tv:null,ui:true});syncCtrls()})}
 function status(a){if(cur.detecting)return;const n=cur.sf.length,bad=a.vis.filter(v=>v<.95).length,gap=a.cov<.995;let c='ok',t,s='';
@@ -847,12 +895,58 @@ function gridFit(d,W,H,fg,E,faces){
    configs.push(tiles);const ft=tiles.filter(t=>t.h>=ref*.65&&t.h<=ref*1.5);if(ft.length&&ft.length<tiles.length)configs.push(ft)}}
  return configs}
 /* All the plausible ways to read the gallery, best first. base = the gap-splitter's answer, faces in screenshot pixels. */
+/* Zoom's gallery is a lattice of identical 16:9 boxes, usually touching each other, inside a dark border.
+   Find the lattice from long straight edges that run the full height/width of the gallery, keep only boxes with a picture in them,
+   and leave out camera-off name tiles and the dark border around the gallery. (Tuned on hand-marked Zoom screenshots.) */
+/* a camera-off (or empty) Zoom tile: almost all dark grey, maybe with a name on it, and no face */
+function tileLook(d,W,H,x0,y0,x1,y1){let n=0,dk=0,br=0;const ix=(x1-x0)*.06,iy=(y1-y0)*.06;for(let j=0;j<16;j++)for(let i=0;i<24;i++){const x=Math.round(x0+ix+(x1-x0-2*ix)*(i+.5)/24),y=Math.round(y0+iy+(y1-y0-2*iy)*(j+.5)/16);if(x<0||y<0||x>=W||y>=H)continue;
+ const o=(y*W+x)*4,r=d[o],g=d[o+1],b=d[o+2],l=.3*r+.59*g+.11*b;n++;if(l<60&&Math.max(r,g,b)-Math.min(r,g,b)<28)dk++;if(l>165)br++}return{dark:n?dk/n:1,bright:n?br/n:0}}
+const faceIn=(faces,x0,y0,x1,y1)=>faces.some(f=>{const cx=f.x+f.w/2,cy=f.y+f.h/2;return cx>x0&&cx<x1&&cy>y0&&cy<y1});
+function latticeFit(d,W,H,E,faces){const T=24,W4=W*4,ev=new Float32Array(W),eh=new Float32Array(H);
+ const df=(a,b)=>Math.max(Math.abs(d[a]-d[b]),Math.abs(d[a+1]-d[b+1]),Math.abs(d[a+2]-d[b+2]));
+ for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const o=(y*W+x)*4;if(df(o-4,o+4)>T)ev[x]++;if(df(o-W4,o+W4)>T)eh[y]++}
+ for(let x=0;x<W;x++)ev[x]/=H-2;for(let y=0;y<H;y++)eh[y]/=W-2;
+ const mx=(a,n)=>{const o=new Float32Array(n);for(let i=0;i<n;i++)o[i]=Math.max(a[i],a[Math.max(0,i-1)],a[Math.min(n-1,i+1)]);return o},P=mx(ev,W),Q=mx(eh,H);
+ const thr=.4;
+ /* best run of evenly spaced strong lines for pitch s and offset o */
+ const run=(Pr,N,s,o)=>{let best=null,a=-1,sum=0,cnt=0;const L=[];for(let l=o;l<=N-1;l+=s)L.push(l);
+  for(let j=0;j<=L.length;j++){const p=j<L.length?Pr[Math.round(L[j])]:0;if(p>=thr){if(a<0){a=j;sum=0;cnt=0}sum+=p;cnt++}else if(a>=0){if(cnt>=2&&(!best||sum>best.sum))best={sum,lines:L.slice(a,a+cnt)};a=-1}}return best};
+ const top=[];for(let s=Math.max(24,W*.06);s<=W*.62;s+=.5)for(let o=0;o<s&&o<W;o+=.5){const r=run(P,W,s,o);if(!r)continue;
+  if(top.length<12||r.sum>top[top.length-1].sum){top.push({s,...r});top.sort((a,b)=>b.sum-a.sum);if(top.length>12)top.pop()}}
+ let best=null;for(const v of top){const sy0=v.s*9/16;for(let sy=sy0*.93;sy<=sy0*1.07;sy+=.5)for(let o=0;o<sy&&o<H;o+=.5){const r=run(Q,H,sy,o);if(!r)continue;const sc=v.sum+r.sum;if(!best||sc>best.sc)best={sc,v,h:{s:sy,...r}}}}
+ if(!best)return null;
+ /* snap every line to its own strongest edge nearby */
+ const snap=(Pr,N,l)=>{let bl=Math.round(l),bv=-1;for(let k=-3;k<=3;k++){const q=Math.round(l)+k;if(q<0||q>=N)continue;if(Pr[q]>bv){bv=Pr[q];bl=q}}return bl};
+ const xs=best.v.lines.map(l=>snap(ev,W,l)),ys=best.h.lines.map(l=>snap(eh,H,l)),sx=best.v.s;
+ const conf=(best.v.lines.reduce((a,l)=>a+P[Math.round(l)],0)+best.h.lines.reduce((a,l)=>a+Q[Math.round(l)],0))/(xs.length+ys.length);
+ /* what is in a box: a picture, or a dark camera-off / empty tile */
+ const look=(x0,y0,x1,y1)=>tileLook(d,W,H,x0,y0,x1,y1),hasFace=(x0,y0,x1,y1)=>faceIn(faces,x0,y0,x1,y1);
+ /* a row or column cut off by poor cropping: keep it, clipped at the picture's edge */
+ const sy=best.h.s,edgeAdd=(L,N,s,lo)=>{if(lo){const a=L[0];if(a>=s*.35&&a<s*.97)L.unshift(0)}else{const b=L[L.length-1];if(N-1-b>=s*.35&&N-1-b<s*.97)L.push(N-1)}};
+ {const cand=[];for(const lo of[1,0]){const Y=ys.slice();edgeAdd(Y,H,sy,lo);if(Y.length===ys.length)continue;const y0=lo?Y[0]:Y[Y.length-2],y1=lo?Y[1]:Y[Y.length-1];let lit=0,n=0;for(let c=0;c+1<xs.length;c++){n++;if(look(xs[c],y0,xs[c+1],y1).dark<.7)lit++}if(n&&lit/n>=.5)cand.push(lo)}
+  cand.forEach(lo=>edgeAdd(ys,H,sy,lo))}
+ {const cand=[];for(const lo of[1,0]){const X=xs.slice();edgeAdd(X,W,sx,lo);if(X.length===xs.length)continue;const x0=lo?X[0]:X[X.length-2],x1=lo?X[1]:X[X.length-1];let lit=0,n=0;for(let r=0;r+1<ys.length;r++){n++;if(look(x0,ys[r],x1,ys[r+1]).dark<.7)lit++}if(n&&lit/n>=.5)cand.push(lo)}
+  cand.forEach(lo=>edgeAdd(xs,W,sx,lo))}
+ const tiles=[];let off=0;
+ for(let r=0;r+1<ys.length;r++){const y0=ys[r],y1=ys[r+1];
+  /* a short last row is centred by Zoom, so its boxes can sit half a box across */
+  const cellsAt=sh=>{const out=[];for(let c=0;c+1<xs.length;c++){const x0=xs[c]+sh,x1=xs[c+1]+sh;if(x0<0||x1>W)continue;out.push([x0,y0,x1,y1])}return out};
+  const sup=cs=>{let s=0,n=0;for(const[x0,,x1]of cs){const L=look(x0,y0,x1,y1);if(L.dark>.9)continue;s+=E.V(x0,y0,y1)+E.V(x1,y0,y1);n+=2}return n?s/n:0};
+  let cs=cellsAt(0);const c2=cellsAt(Math.round(sx/2)).concat(cellsAt(-Math.round(sx/2)));if(sup(c2)>sup(cs)+.15)cs=c2;
+  for(const[x0,,x1]of cs){const L=look(x0,y0,x1,y1);if(L.dark>.9&&!hasFace(x0,y0,x1,y1)){if(L.bright>.002)off++;continue}tiles.push({x:x0,y:y0,w:x1-x0,h:y1-y0})}}
+ /* a whole row of camera-off tiles just above or below the gallery: count it, so the note about left-out tiles is right */
+ for(const dir of[-1,1]){const y0=dir<0?ys[0]-sy:ys[ys.length-1],y1=y0+sy;if(y0<-sy*.05||y1>H+sy*.05)continue;let k=0,ok=true;for(let c=0;c+1<xs.length;c++){const L=look(xs[c],Math.max(0,y0),xs[c+1],Math.min(H-1,y1));if(L.dark<=.9||hasFace(xs[c],y0,xs[c+1],y1)){ok=false;break}if(L.bright>.002)k++}if(ok)off+=k}
+ if(tiles.length<2)return null;
+ /* everyone the face finder sees must sit inside one of the boxes, or the lattice is not the real layout */
+ const inT=f=>{const cx=f.x+f.w/2,cy=f.y+f.h/2;return tiles.some(t=>cx>t.x&&cx<t.x+t.w&&cy>t.y&&cy<t.y+t.h)},cov=faces.length?faces.filter(inT).length/faces.length:1;
+ return{tiles,conf:cov>=.9?conf:conf*cov*.5,off,cov}}
 function zoomConfigs(img,faces,base){const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,k=Math.min(1,1100/Math.max(iw,ih)),W=Math.round(iw*k),H=Math.round(ih*k);
  const c2=mk(W,H).getContext('2d',{willReadFrequently:true});c2.drawImage(img,0,0,W,H);const d=c2.getImageData(0,0,W,H).data;
  const bg=base&&/\d/.test(base.bg)?base.bg.match(/\d+/g).map(Number):[26,26,26],fg=new Uint8Array(W*H);
  for(let i=0,o=0;i<W*H;i++,o+=4)fg[i]=Math.max(Math.abs(d[o]-bg[0]),Math.abs(d[o+1]-bg[1]),Math.abs(d[o+2]-bg[2]))>22?1:0;
  const E=edgeMaps(d,W,H),fs=(faces||[]).map(f=>({x:f.x*k,y:f.y*k,w:f.w*k,h:f.h*k}));
  let raw=[];try{raw=gridFit(d,W,H,fg,E,fs)}catch(e){}
+ let LT=null;try{LT=latticeFit(d,W,H,E,fs)}catch(e){}
  if(!(base&&base.tiles.length))base=null;else raw.push(base.tiles.map(t=>({x:t.x*k,y:t.y*k,w:t.w*k,h:t.h*k})));
  const iou=(a,b)=>{const ix=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)),iy=Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)),I=ix*iy;return I/(a.w*a.h+b.w*b.h-I)};
  const same=(A,B)=>A.length===B.length&&A.every(a=>B.some(b=>iou(a,b)>.9));
@@ -860,30 +954,68 @@ function zoomConfigs(img,faces,base){const iw=img.naturalWidth||img.width,ih=img
  let bonus=.5;if(base){let n=0,b=0;for(const t of raw[raw.length-1]){const X0=Math.round(t.x)-2,Y0=Math.round(t.y)-2,X1=Math.round(t.x+t.w)+1,Y1=Math.round(t.y+t.h)+1;
   const pk=(x,y)=>{if(x<0||y<0||x>=W||y>=H)return;n++;if(!fg[y*W+x])b++};for(let x=X0;x<=X1;x+=2){pk(x,Y0);pk(x,Y1)}for(let y=Y0;y<=Y1;y+=2){pk(X0,y);pk(X1,y)}}if(n&&b/n>.85)bonus=3}
  const nb=raw.length;const sc=raw.map((t,i)=>({t,s:scoreConfig(t,E,fs,W,H,fg)+(base&&i===nb-1?bonus:0)})).sort((p,q)=>q.s-p.s),out=[];
+ /* a clean lattice of strong, evenly spaced edges is the most trustworthy reading of a gallery with touching boxes */
+ const cleanGaps=base&&bonus===3&&base.tiles.length>=2&&(!LT||base.tiles.length>=LT.tiles.length*.8);if(LT&&LT.conf>=.5&&!cleanGaps)sc.unshift({t:LT.tiles,s:1e6,off:LT.off,lat:1});else if(LT)sc.splice(Math.min(1,sc.length),0,{t:LT.tiles,s:-1e6,off:LT.off,lat:1});
+ sc.forEach(c=>{if(c.lat)return;let off=0;c.t=c.t.filter(t=>{const L=tileLook(d,W,H,t.x,t.y,t.x+t.w,t.y+t.h);if(L.dark>.9&&!faceIn(fs,t.x,t.y,t.x+t.w,t.y+t.h)){if(L.bright>.002)off++;return false}return true});c.off=off});
  for(const c of sc){if(out.some(o=>same(o.t,c.t)))continue;out.push(c);if(out.length>=4)break}
  const b=base?base.bg:'rgb(26,26,26)';
- return out.map(c=>({bg:b,score:c.s,tiles:sortTiles(c.t.map(t=>{const x=Math.max(0,t.x/k),y=Math.max(0,t.y/k);return newTile(x,y,Math.min(iw-x,t.w/k),Math.min(ih-y,t.h/k))}))}))}
-async function useShot(file){if(!file||!/^image\//.test(file.type)&&!/\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name)){toast('Please choose an image file for the screenshot.');return}
- if(!cur.f)return;let img;try{img=await loadImg(URL.createObjectURL(file))}catch(e){toast(e.message);return}
- show('ed');$('#busy').hidden=false;$('#busy-t').textContent='Reading the frame…';
+ return out.map(c=>({bg:b,score:c.s,off:c.off||0,lat:!!c.lat,tiles:sortTiles(c.t.map(t=>{const x=Math.max(0,t.x/k),y=Math.max(0,t.y/k);return newTile(x,y,Math.min(iw-x,t.w/k),Math.min(ih-y,t.h/k))}))}))}
+/* ---------- screenshots: one, or several pages of a big Zoom call ----------
+   Each screenshot ("page") is analysed on its own (faces, Zoom boxes, alternative readings).
+   The pages are then stacked into one tall sheet, so every other tool (layouts, box list, single-box editing,
+   removing people) works across all of them at once. With more than one page the layout is always Rearrange,
+   which packs everyone from every page into one clean rectangle. */
+const isImg=f=>f&&(/^image\//.test(f.type)||/\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name||''));
+const multi=()=>!!(cur.pages&&cur.pages.length>1);
+function tinyOf(img,w,h){const tn=mk(Math.max(8,Math.round(24*w/Math.max(w,h))),Math.max(8,Math.round(24*h/Math.max(w,h))));tn.getContext('2d').drawImage(img,0,0,tn.width,tn.height);return tn}
+async function analyzePage(img,lab){const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;let base=null,faces=[],failed=false,opts=[];
+ try{base=detectTiles(img)}catch(e){}
+ try{faces=await detectFaces(img,(i,n)=>{$('#busy-t').textContent=lab+'Finding faces… '+Math.round(i/n*100)+'%'})}catch(e){failed=true}
+ try{opts=zoomConfigs(img,faces,base)}catch(e){}if(!opts.length&&base)opts=[base];
+ return{img,w,h,faces,failed,opts,oi:0,bg:(opts[0]||{}).bg||'rgb(26,26,26)',tiles:opts.length?opts[0].tiles.map(T=>newTile(T.x,T.y,T.w,T.h)):[]}}
+const pageAt=(x,y)=>{const P=cur.pages||[];for(let i=0;i<P.length;i++){const p=P[i];if(y>=p.y&&y<=p.y+p.h&&x>=p.x-1&&x<=p.x+p.w+1)return i}let bi=0,bd=1e18;P.forEach((p,i)=>{const d=Math.abs(y-(p.y+p.h/2));if(d<bd){bd=d;bi=i}});return bi};
+/* write the current boxes back into their pages (page coordinates), before the sheet is rebuilt */
+function syncPages(){const P=cur.pages;if(!P||!P.length)return;if(P.length===1)P[0].oi=cur.zoi;P.forEach(p=>{p.tiles=[]});
+ if(cur.zt)for(const T of realTiles()){const p=P[pageAt(T.x+T.w/2,T.y+T.h/2)];p.tiles.push(Object.assign({},T,{x:T.x-p.x,y:T.y-p.y,cx:T.cx-p.x,cy:T.cy-p.y,faces:[]}))}}
+function assemble(){const P=cur.pages;
+ if(P.length===1){const p=P[0];p.x=0;p.y=0;cur.shot={img:p.img,w:p.w,h:p.h,tiny:tinyOf(p.img,p.w,p.h)}}
+ else{const W=Math.max(...P.map(p=>p.w)),g=Math.round(W*.02);let y=0;P.forEach(p=>{p.x=0;p.y=y;y+=p.h+g});const H=y-g,c=mk(W,H),x=c.getContext('2d');
+  x.fillStyle='#161616';x.fillRect(0,0,W,H);P.forEach(p=>x.drawImage(p.img,p.x,p.y,p.w,p.h));cur.shot={img:c,w:W,h:H,tiny:tinyOf(c,W,H)}}
+ cur.faces=[];P.forEach(p=>p.faces.forEach(b=>cur.faces.push({...b,x:b.x+p.x,y:b.y+p.y})));
+ const tiles=[];P.forEach((p,pi)=>p.tiles.forEach(T=>tiles.push(Object.assign({},T,{x:T.x+p.x,y:T.y+p.y,cx:T.cx+p.x,cy:T.cy+p.y,faces:[],pg:pi}))));
+ cur.zt=tiles.length?{bg:P[0].bg,tiles:sortTiles(tiles)}:null;cur.zopts=P.length===1?P[0].opts:[];cur.zoi=P.length===1?P[0].oi:0;cur.comp=null;cur.sel=-1;cur.grid=null}
+/* the same person often shows up on every page (usually the host's own video); leave repeats out */
+function dedupe(from){const Z=cur.zt;if(!Z||cur.pages.length<2)return 0;const S=cur.shot,c=mk(16,12),x=c.getContext('2d',{willReadFrequently:true});
+ const sig=T=>{x.drawImage(S.img,T.x+T.w*.15,T.y+T.h*.15,T.w*.7,T.h*.7,0,0,16,12);const d=x.getImageData(0,0,16,12).data,v=[];for(let i=0;i<d.length;i+=4)v.push(d[i]*.3+d[i+1]*.59+d[i+2]*.11);
+  const m=v.reduce((a,b)=>a+b,0)/v.length;let n=0;const u=v.map(q=>{q-=m;n+=q*q;return q});n=Math.sqrt(n/u.length);return{u,n}};
+ const pg=T=>pageAt(T.x+T.w/2,T.y+T.h/2),all=Z.tiles.map(T=>({T,p:pg(T),s:sig(T)}));let k=0;
+ for(const A of all){if(A.p<Math.max(1,from)||A.T.hidden||A.s.n<10)continue;
+  for(const B of all){if(B.p>=A.p||B.T.hidden||B.s.n<10||B.T.faces.length!==A.T.faces.length||Math.abs(Math.log(A.T.w/A.T.h/(B.T.w/B.T.h)))>.15)continue;
+   let dot=0;for(let i=0;i<A.s.u.length;i++)dot+=A.s.u[i]*B.s.u[i];if(dot/A.s.u.length/(A.s.n*B.s.n)>.93){A.T.hidden=true;A.T.dup=true;k++;break}}}
+ return k}
+async function useShots(files,add){files=[...files].filter(isImg);if(!files.length){toast('Please choose image files for the screenshots.');return}
+ if(!cur.f)return;if(add&&(!cur.shot||!cur.pages||!cur.pages.length))add=false;if(add&&cur.detecting)return;
+ const imgs=[];for(const f of files){try{imgs.push(await loadImg(URL.createObjectURL(f)))}catch(e){toast(e.message)}}if(!imgs.length)return;
+ const tok=cur.tok=(cur.tok||0)+1;show('ed');$('#busy').hidden=false;$('#busy-t').textContent='Reading the frame…';
  try{cur.F=await cur.Fp}catch(e){$('#busy').hidden=true;toast('This frame file couldn’t be opened.');show('pv');return}
- const w=img.naturalWidth,h=img.naturalHeight,tn=mk(Math.max(8,Math.round(24*w/Math.max(w,h))),Math.max(8,Math.round(24*h/Math.max(w,h))));tn.getContext('2d').drawImage(img,0,0,tn.width,tn.height);
- cur.shot={img,w,h,tiny:tn};cur.zopts=[];cur.zoi=0;cur.boxPri=8;cur.faces=[];cur.aiFailed=false;cur.layout='whole';cur.sel=-1;cur.grid=null;
- try{cur.zt=detectTiles(img)}catch(e){cur.zt=null}
- rebuild();cur.t=baseT(coverScale());cur.hist=[];cur.hi=-1;syncTileUI();sizeCanvas();
- cur.detecting=true;$('#st-dot').className='dot';$('#st-t').textContent='Finding faces…';$('#st-s').textContent='';$('#busy-t').textContent='Starting the face finder…';
- const shot=cur.shot;
- try{const faces=await detectFaces(img,(i,n)=>{$('#busy-t').textContent='Finding faces… '+Math.round(i/n*100)+'%'});if(cur.shot!==shot)return;cur.faces=faces}catch(e){cur.aiFailed=true}
- if(cur.shot!==shot)return;$('#busy-t').textContent=cur.zt?'Arranging '+cur.zt.tiles.length+' Zoom tiles…':'Placing the photo…';await new Promise(r=>setTimeout(r,20));
- try{const o=zoomConfigs(img,cur.faces,cur.zt);if(o.length){cur.zopts=o;cur.zt=cloneZ(o[0]);cur.zoi=0}}catch(e){}
- assignFaces();
- cur.detecting=false;runAI();commit();syncTileUI();$('#busy').hidden=true;draw()}
-function assignFaces(){if(!cur.zt)return;cur.zt.tiles.forEach(T=>{T.faces=[]});cur.faces.forEach((b,i)=>{const T=cur.zt.tiles.find(T=>b.x+b.w/2>=T.x&&b.x+b.w/2<=T.x+T.w&&b.y+b.h/2>=T.y&&b.y+b.h/2<=T.y+T.h);if(T)T.faces.push(i)})}
-const snap=()=>JSON.stringify({t:cur.t,L:cur.layout,G:cur.grid,O:cur.zoi,B:cur.zt?cur.zt.tiles.map(T=>[T.x,T.y,T.w,T.h]):null,T:cur.zt?cur.zt.tiles.map(T=>[T.z,T.cx,T.cy,T.hidden,...PTK.map(k=>T[k])]):null});
+ if(add)syncPages();else{cur.pages=[];cur.boxPri=8;cur.aiFailed=false;cur.layout='whole';cur.t=null;cur.shot=null;cur.zt=null;cur.S=null;cur.empties=0;cur.gap=null}
+ cur.detecting=true;cur.sel=-1;$('#st-dot').className='dot';$('#st-t').textContent='Finding faces…';$('#st-s').textContent='';syncTileUI();
+ const start=cur.pages.length,total=start+imgs.length,fresh=[];
+ for(let i=0;i<imgs.length;i++){const lab=total>1?'Screenshot '+(start+i+1)+' of '+total+': ':'';$('#busy-t').textContent=lab+'Starting the face finder…';await new Promise(r=>setTimeout(r,20));
+  const pg=await analyzePage(imgs[i],lab);if(cur.tok!==tok)return;if(pg.failed)cur.aiFailed=true;fresh.push(pg)}
+ cur.pages.push(...fresh);$('#busy-t').textContent=total>1?'Combining '+total+' screenshots…':'Placing the photo…';await new Promise(r=>setTimeout(r,20));
+ assemble();assignFaces();const dup=dedupe(start);
+ cur.detecting=false;cur.hist=[];cur.hi=-1;sizeCanvas();runAI();commit();syncTileUI();$('#busy').hidden=true;draw();
+ if(total>1){const n=cur.zt?cur.zt.tiles.filter(T=>!T.hidden).length:0;toast((add?'Added. ':'')+'Combined '+total+' screenshots: '+n+' people in one photo.'+(dup?' '+dup+' repeat'+(dup>1?'s':'')+' of the same person on another page left out (↺ brings back).':''))}}
+function removePage(i){if(!cur.pages||cur.detecting)return;syncPages();cur.pages.splice(i,1);if(!cur.pages.length){cur.shot=null;show('pv');return}
+ assemble();assignFaces();cur.hist=[];cur.hi=-1;runAI();commit();syncTileUI();draw();toast('Screenshot removed.')}
+$('#sh-list').addEventListener('click',e=>{const b=e.target.closest('[data-pg]');if(b)removePage(+b.dataset.pg)});
+function assignFaces(){if(!cur.zt)return;cur.zt.tiles.forEach(T=>{T.faces=[]});cur.faces.forEach((b,i)=>{const T=cur.zt.tiles.find(T=>!T.empty&&b.x+b.w/2>=T.x&&b.x+b.w/2<=T.x+T.w&&b.y+b.h/2>=T.y&&b.y+b.h/2<=T.y+T.h);if(T)T.faces.push(i)})}
+const snap=()=>JSON.stringify({Gp:cur.gap,E:cur.empties,t:cur.t,L:cur.layout,G:cur.grid,O:cur.zoi,B:cur.zt?cur.zt.tiles.map(T=>T.empty?[T.x,T.y,T.w,T.h,1]:[T.x,T.y,T.w,T.h]):null,T:cur.zt?cur.zt.tiles.map(T=>[T.z,T.cx,T.cy,T.hidden,...PTK.map(k=>T[k])]):null});
 function commit(){const s=snap();if(cur.hist[cur.hi]===s)return;cur.hist=cur.hist.slice(0,cur.hi+1);cur.hist.push(s);if(cur.hist.length>100)cur.hist.shift();cur.hi=cur.hist.length-1;histBtns()}
 function histBtns(){$('#b-undo').disabled=cur.hi<=0;$('#b-redo').disabled=cur.hi>=cur.hist.length-1}
-function undo(d){const i=cur.hi+d;if(i<0||i>=cur.hist.length)return;cur.hi=i;const o=JSON.parse(cur.hist[i]);cur.t=o.t;cur.layout=o.L;cur.grid=o.G;
- if(o.B){const key=a=>JSON.stringify(a);if(!cur.zt||key(cur.zt.tiles.map(T=>[T.x,T.y,T.w,T.h]))!==key(o.B)){cur.zt={bg:cur.zt?cur.zt.bg:'rgb(26,26,26)',tiles:o.B.map(b=>newTile(...b))};assignFaces()}}else cur.zt=null;if(o.O!==undefined)cur.zoi=o.O;
+function undo(d){const i=cur.hi+d;if(i<0||i>=cur.hist.length)return;cur.hi=i;const o=JSON.parse(cur.hist[i]);cur.gap=o.Gp??null;cur.empties=o.E||0;cur.t=o.t;cur.layout=o.L;cur.grid=o.G;
+ if(o.B){const key=a=>JSON.stringify(a);if(!cur.zt||key(cur.zt.tiles.map(T=>T.empty?[T.x,T.y,T.w,T.h,1]:[T.x,T.y,T.w,T.h]))!==key(o.B)){cur.zt={bg:cur.zt?cur.zt.bg:'rgb(26,26,26)',tiles:o.B.map(b=>{const T=newTile(b[0],b[1],b[2],b[3]);if(b[4]){T.empty=true;T.faces=[]}return T})};assignFaces()}}else cur.zt=null;if(o.O!==undefined)cur.zoi=o.O;
  if(o.T&&cur.zt)o.T.forEach((a,j)=>{Object.assign(cur.zt.tiles[j],{z:a[0],cx:a[1],cy:a[2],hidden:a[3]});PTK.forEach((k,q)=>{if(a[4+q]!==undefined)cur.zt.tiles[j][k]=a[4+q]})});if(cur.sel>=0&&cur.zt&&cur.zt.tiles[cur.sel].hidden)cur.sel=-1;rebuild();histBtns();syncTileUI();draw()}
 $('#b-undo').addEventListener('click',()=>undo(-1));$('#b-redo').addEventListener('click',()=>undo(1));
 $('#b-reset').addEventListener('click',()=>{if(!cur.S)return;cur.t=baseT(coverScale());commit();draw()});
@@ -900,13 +1032,18 @@ $('#tl-prev').addEventListener('click',()=>pickOpt((cur.zoi<0?0:cur.zoi)-1));$('
 /* tile controls */
 let dragMode='swap';
 function syncTileUI(){const Z=cur.zt,has=!!(Z&&cur.shot);$('#p-tiles').hidden=!cur.shot;
- $('#tl-info').textContent=has?'Found '+Z.tiles.length+' Zoom box'+(Z.tiles.length>1?'es':'')+', one per person’s window. Numbers match the photo.':'No Zoom boxes were found automatically, so the screenshot is used as one photo. You can mark the boxes by hand.';$('#tl-edit').textContent=has?'Check & edit boxes':'Mark boxes by hand';
+ {const P=cur.pages||[];$('#p-shots').hidden=!cur.shot;const L=$('#sh-list');L.hidden=P.length<2;
+  $('#sh-info').textContent=P.length>1?P.length+' screenshots combined into one photo. Everyone is packed into one clean rectangle.':'Got more people on another Zoom page? Add those screenshots too and everyone ends up in one photo.';
+  if(P.length>1){const cnt=P.map(()=>0);if(Z)Z.tiles.forEach(T=>{if(!T.hidden&&!T.empty)cnt[pageAt(T.x+T.w/2,T.y+T.h/2)]++});
+   const h=P.map((p,i)=>`<li><button type="button" tabindex="-1"><b>Screenshot ${i+1}</b><span>${cnt[i]} ${cnt[i]===1?'person':'people'}</span></button><button type="button" class="rm" data-pg="${i}" aria-label="Remove screenshot ${i+1}" title="Remove this screenshot">✕</button></li>`).join('');if(L.innerHTML!==h)L.innerHTML=h}}
+ const nR=has?realTiles().length:0,nOff=(cur.pages||[]).reduce((a,p)=>{const o=p.opts&&p.opts[p.bi??p.oi];return a+(o&&o.off||0)},0);$('#tl-info').textContent=has?'Found '+nR+' Zoom box'+(nR>1?'es':'')+(multi()?' across '+cur.pages.length+' screenshots':'')+', one per person’s window. Numbers match the photo.'+(nOff?' '+nOff+' camera-off tile'+(nOff>1?'s were':' was')+' left out (draw a box by hand in Check & edit boxes if you want '+(nOff>1?'them':'it')+').':''):'No Zoom boxes were found automatically, so the screenshot is used as one photo. You can mark the boxes by hand.';$('#tl-edit').textContent=has?'Check & edit boxes':'Mark boxes by hand';
  const no=cur.zopts?cur.zopts.length:0;$('#tl-opt').hidden=!(no>1);if(no>1){$('#tl-ot').textContent=cur.zoi<0?'Your own boxes':'Reading '+(cur.zoi+1)+' of '+no+(cur.zoi===0?' · best match':'');$('#tl-os').textContent=cur.zoi<0?'Use the arrows to go back to the automatic readings.':'Not right? Try other ways to split the boxes.'}
- const outN=has?Z.tiles.filter(T=>T.hidden).length:0;$('#seg-lay').querySelectorAll('button').forEach(b=>{b.disabled=!has||(b.dataset.v==='whole'&&outN>0);b.title=b.dataset.v==='whole'&&outN?'Whole photo would show the removed boxes again. Bring them back first.':'';b.setAttribute('aria-pressed',b.dataset.v===(has?cur.layout:'whole'))});
+ const outN=has?Z.tiles.filter(T=>T.hidden&&!T.empty).length:0;$('#seg-lay').querySelectorAll('button').forEach(b=>{const mp=(multi()||cur.empties>0)&&b.dataset.v!=='grid';b.disabled=!has||mp||(b.dataset.v==='whole'&&outN>0);b.title=mp?(multi()?'With several screenshots, everyone is packed into one rectangle.':'Empty boxes only work with Rearrange. Remove them to use this layout.'):b.dataset.v==='whole'&&outN?'Whole photo would show the removed boxes again. Bring them back first.':'';b.setAttribute('aria-pressed',b.dataset.v===(has?cur.layout:'whole'))});
  const tm=has&&cur.layout!=='whole';$('#tl-tools').hidden=!tm;$('#tl-drag').hidden=!tm;{const sw=$('#seg-drag [data-v=swap]');sw.hidden=cur.layout!=='grid';const dm=cur.layout!=='grid'&&dragMode==='swap'?'pan':dragMode;$('#seg-drag').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===dm))}
- const hid=has?Z.tiles.filter(T=>T.hidden).length:0;$('#tl-show').hidden=!hid;$('#tl-show').textContent='Bring back '+hid+' removed box'+(hid>1?'es':'');
+ const hid=has?Z.tiles.filter(T=>T.hidden&&!T.empty).length:0;$('#tl-show').hidden=!hid;$('#tl-show').textContent='Bring back '+hid+' removed box'+(hid>1?'es':'');
+ {const ne=cur.empties||0;$('#em-box').hidden=!has;$('#em-rm').disabled=!ne;const selE=cur.sel>=0&&cur.zt.tiles[cur.sel]&&cur.zt.tiles[cur.sel].empty;$('#em-rm').textContent=selE?'Remove this empty box':ne>1?'Remove empty box ('+ne+')':'Remove empty box';$('#em-note').textContent=ne?ne+' empty box'+(ne>1?'es':'')+' (new ones start in the bottom corners). Click one to make it thinner with Width; the rest of its row widens to fill the space. Drag '+(ne>1?'them':'it')+' to swap places with anyone.':'Adds an empty space the size of a box, in a bottom corner and the same colour as the background. Use it to keep people clear of the frame’s design.'}
  const T=tm&&cur.sel>=0?Z.tiles[cur.sel]:null;$('#tl-sel').hidden=!T;$('#tl-hint').hidden=!!T||!tm;
- if(T){$('#tl-name').textContent='Box '+(cur.sel+1)+(T.faces.length?' · '+T.faces.length+' face'+(T.faces.length>1?'s':''):'');if(document.activeElement!==$('#tz-r'))$('#tz-r').value=Math.round(T.z*100);if(document.activeElement!==$('#tz-n'))$('#tz-n').value=Math.round(T.z*100)}}
+ if(T){$('#tz-r').closest('.row').hidden=$('#tz-auto').hidden=!!T.empty;$('#tz-hide').textContent=T.empty?'Remove this empty box':'Remove from photo';$('#tl-name').textContent=T.empty?tileLabel(cur.sel)+' box':'Box '+tileLabel(cur.sel)+(T.faces.length?' · '+T.faces.length+' face'+(T.faces.length>1?'s':''):'');if(document.activeElement!==$('#tz-r'))$('#tz-r').value=Math.round(T.z*100);if(document.activeElement!==$('#tz-n'))$('#tz-n').value=Math.round(T.z*100)}}
 $('#seg-lay').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||!cur.zt)return;cur.sel=-1;placeLayout(b.dataset.v);commit();syncTileUI();draw()});
 $('#tl-list').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b||!cur.zt)return;const i=+b.dataset.i,T=cur.zt.tiles[i];
  if(cur.sel===i&&cur.layout!=='whole'){selBox(-1);return}
@@ -923,14 +1060,27 @@ const curAspect=T=>{const D=cur.dest[cur.zt.tiles.indexOf(T)];return D?D.w/D.h:T
 $('#tl-auto').addEventListener('click',()=>{cur.zt.tiles.forEach(T=>autoZoom(T,curAspect(T)));rebuild();commit();syncTileUI();draw()});
 $('#tl-unzoom').addEventListener('click',()=>{cur.zt.tiles.forEach(T=>{T.z=1;T.cx=T.x+T.w/2;T.cy=T.y+T.h/2});rebuild();commit();syncTileUI();draw()});
 /* take people out of the photo (or bring them back) and let the AI lay out and fit everyone who's left */
-function setOut(idx,v){const Z=cur.zt;if(!Z||cur.detecting)return;idx.forEach(i=>{Z.tiles[i].hidden=v});if(cur.sel>=0&&Z.tiles[cur.sel].hidden)cur.sel=-1;
- const left=Z.tiles.filter(T=>!T.hidden).length;if(!left){idx.forEach(i=>{Z.tiles[i].hidden=false});toast('At least one box has to stay in the photo.');return}
+function setOut(idx,v){const Z=cur.zt;if(!Z||cur.detecting)return;if(idx.length===1&&Z.tiles[idx[0]]&&Z.tiles[idx[0]].empty){removeEmpty(idx[0]);return}idx=idx.filter(i=>!Z.tiles[i].empty);if(!idx.length)return;idx.forEach(i=>{Z.tiles[i].hidden=v});if(cur.sel>=0&&Z.tiles[cur.sel].hidden)cur.sel=-1;
+ const left=Z.tiles.filter(T=>!T.hidden&&!T.empty).length;if(!left){idx.forEach(i=>{Z.tiles[i].hidden=false});toast('At least one box has to stay in the photo.');return}
  const L=Z.tiles.some(T=>T.hidden)?'grid':undefined;runAI(L);
  if(boxVis().some(v=>v!==null&&v<.98)&&cur.boxPri<30){const keep=cur.boxPri;cur.boxPri=30;runAI(L);if(boxVis().some(v=>v!==null&&v<.98)){cur.boxPri=keep;runAI(L)}}
  commit();syncTileUI();draw();
  toast(v?(idx.length>1?idx.length+' boxes':'Box '+(idx[0]+1))+' removed. Re-arranged the '+left+' left to close the gap (Keep layout puts them back in place).':(idx.length>1?idx.length+' boxes':'Box '+(idx[0]+1))+' brought back.')}
 $('#tl-list').addEventListener('click',e=>{const b=e.target.closest('button[data-rm]');if(!b||!cur.zt)return;e.stopPropagation();const i=+b.dataset.rm;setOut([i],!cur.zt.tiles[i].hidden)},true);
 function setHidden(T,v){T.hidden=v;if(cur.layout==='grid'){cur.grid=gridLayout();rebuild();cur.t=baseT(coverScale())}else rebuild()}
+/* adding or removing an empty box keeps everything else as it was: the photo's scale and position, each box's zoom
+   and adjustments, and the order after any swaps. Only the grid itself is re-flowed around the change. */
+function gridOrder(){const g=cur.grid,Z=cur.zt;if(cur.layout!=='grid'||!g||!Z)return null;return g.assign.map((ti,ci)=>({T:Z.tiles[ti],c:g.cells[ci]})).filter(o=>o.T&&o.c).sort((a,b)=>Math.abs(a.c.y-b.c.y)>Math.min(a.c.h,b.c.h)/2?a.c.y-b.c.y:a.c.x-b.c.x).map(o=>o.T)}
+/* empty boxes still sitting in their default bottom-corner spots stay in the corners; ones you moved stay where you put them */
+function cornerEmpties(seq){const g=cur.grid;if(!g||!g.rows||g.rows.reduce((a,k)=>a+k,0)!==seq.length)return[];const ne=seq.filter(T=>T.empty).length,E=[...emptyCells(g.rows,ne)].sort((a,b)=>a-b);return E.map(k=>seq[k]).filter(T=>T&&T.empty)}
+function relayoutKeep(seq,removed){const Z=cur.zt,dc=cornerEmpties(seq);syncEmpties();const fill=seq.filter(T=>T!==removed&&Z.tiles.includes(T)&&!dc.includes(T)),corner=dc.filter(T=>T!==removed&&Z.tiles.includes(T)).concat(Z.tiles.filter(T=>T.empty&&!seq.includes(T)));
+ const t0=cur.t,sel=cur.sel>=0?Z.tiles[cur.sel]:null;cur.grid=gridLayout({fill,corner});corner.filter(T=>!seq.includes(T)).forEach(T=>{T.z=1;T.cx=T.x+T.w/2;T.cy=T.y+T.h/2});rebuild();cur.t=t0;cur.sel=sel&&Z.tiles.includes(sel)?Z.tiles.indexOf(sel):-1;if(cur.sel>=0)rebuild()}
+function removeEmpty(i){const Z=cur.zt;if(!Z||cur.detecting)return;if(!(i>=0&&Z.tiles[i]&&Z.tiles[i].empty)){i=-1;for(let j=Z.tiles.length-1;j>=0;j--)if(Z.tiles[j].empty){i=j;break}}if(i<0)return;
+ const seq=gridOrder(),gone=Z.tiles[i];if(cur.sel===i)cur.sel=-1;const selT=cur.sel>=0?Z.tiles[cur.sel]:null;Z.tiles.splice(i,1);cur.sel=selT?Z.tiles.indexOf(selT):-1;cur.empties=Math.max(0,(cur.empties||0)-1);
+ if(seq)relayoutKeep(seq,gone);else runAI('grid');commit();syncTileUI();draw();toast(cur.empties?'Empty box removed. '+cur.empties+' left.':'Empty box removed. Back to just the people.')}
+function setEmpties(n){if(!cur.zt||cur.detecting)return;n=Math.max(0,Math.min(60,n));if(n===(cur.empties||0))return;const add=n>(cur.empties||0),seq=gridOrder();cur.empties=n;
+ if(seq)relayoutKeep(seq);else{cur.sel=-1;runAI('grid')}commit();syncTileUI();draw();toast(add?'Empty box added in a bottom corner. Your scaling and adjustments are kept.':n?'Empty box removed. '+n+' left.':'Empty box removed. Back to just the people.')}
+$('#em-add').addEventListener('click',()=>setEmpties((cur.empties||0)+1));$('#em-rm').addEventListener('click',()=>removeEmpty(cur.sel));
 $('#tl-show').addEventListener('click',()=>{setOut(cur.zt.tiles.map((T,i)=>i).filter(i=>cur.zt.tiles[i].hidden),false)});
 $('#tz-hide').addEventListener('click',()=>{if(cur.sel<0)return;setOut([cur.sel],true)});
 $('#tz-auto').addEventListener('click',()=>{const T=cur.zt.tiles[cur.sel];if(!T)return;autoZoom(T,curAspect(T));rebuild();commit();syncTileUI();draw()});
@@ -941,24 +1091,30 @@ const tzSet=v=>{const T=cur.zt&&cur.zt.tiles[cur.sel];if(!T||!isFinite(v))return
 /* controls */
 const CTRLS=[
  {k:'scale',l:'Scale',min:10,max:400,step:1,u:'%',get:t=>t.s/coverScale()*100,set:(t,v)=>t.s=Math.max(.001,v/100*coverScale())},
+ {k:'y',l:'Up / down',min:-1,max:1,step:1,u:'px',get:t=>(cur.F.O.y+cur.F.O.h/2)-t.y,set:(t,v)=>t.y=cur.F.O.y+cur.F.O.h/2-v},
+ {k:'x',l:'Left / right',min:-1,max:1,step:1,u:'px',get:t=>t.x-(cur.F.O.x+cur.F.O.w/2),set:(t,v)=>t.x=cur.F.O.x+cur.F.O.w/2+v},
  {k:'w',l:'Width',min:10,max:300,step:1,u:'%',get:t=>t.sx*100,set:(t,v)=>t.sx=Math.max(.05,v/100)},
  {k:'h',l:'Height',min:10,max:300,step:1,u:'%',get:t=>t.sy*100,set:(t,v)=>t.sy=Math.max(.05,v/100)},
- {k:'rot',l:'Rotation',min:-180,max:180,step:.5,u:'°',get:t=>t.rot,set:(t,v)=>t.rot=v},
- {k:'x',l:'Left / right',min:-1,max:1,step:1,u:'px',get:t=>t.x-(cur.F.O.x+cur.F.O.w/2),set:(t,v)=>t.x=cur.F.O.x+cur.F.O.w/2+v},
- {k:'y',l:'Up / down',min:-1,max:1,step:1,u:'px',get:t=>t.y-(cur.F.O.y+cur.F.O.h/2),set:(t,v)=>t.y=cur.F.O.y+cur.F.O.h/2+v}];
-$('#ctrls').innerHTML=CTRLS.map(c=>`<div class="row"><label for="r-${c.k}">${c.l}</label><input type="range" id="r-${c.k}" data-k="${c.k}" min="${c.min}" max="${c.max}" step="${c.step}"><input type="number" id="n-${c.k}" data-k="${c.k}" step="${c.step}" aria-label="${c.l} in ${c.u==='°'?'degrees':c.u==='%'?'percent':'pixels'}"></div>`).join('');
+ {k:'rot',l:'Rotation',min:-180,max:180,step:.5,u:'°',get:t=>t.rot,set:(t,v)=>t.rot=v}];
+const ctrlRow=c=>`<div class="row"><label for="r-${c.k}">${c.l}</label><input type="range" id="r-${c.k}" data-k="${c.k}" min="${c.min}" max="${c.max}" step="${c.step}"><input type="number" id="n-${c.k}" data-k="${c.k}" step="${c.step}" aria-label="${c.l} in ${c.u==='°'?'degrees':c.u==='%'?'percent':'pixels'}"></div>`;
+$('#ctrls').innerHTML=CTRLS.filter(c=>c.k!=='rot').map(ctrlRow).join('');$('#ctrls-rot').innerHTML=ctrlRow(CTRLS.find(c=>c.k==='rot'));
 /* with a box selected, the same controls act on that box alone */
-const PC={scale:['ps',100],w:['psx',100],h:['psy',100],rot:['r',1],x:['ox',1],y:['oy',1]};
+const PC={scale:['ps',100],w:['psx',100],h:['psy',100],rot:['r',1],x:['ox',1],y:['oy',-1]};
 const selT=()=>cur.zt&&cur.layout!=='whole'&&cur.sel>=0?cur.zt.tiles[cur.sel]:null;
-function syncCtrls(){if(!cur.t)return;const T=selT();
- $('#adj-h').textContent=T?'Adjust box '+(cur.sel+1):'Adjust';$('#adj-note').hidden=!T;if(T)$('#adj-note').textContent='These controls now change box '+(cur.sel+1)+' only. Click the box again, or “Done with this box”, to adjust the whole photo.';
+function syncCtrls(){if(!cur.t)return;const T=selT(),E=!!(T&&T.empty);
+ {const gr=cur.grid,on=cur.layout==='grid'&&!!gr&&!!gr.base&&!T;$('#gap-row').hidden=!on;if(on){const mx=Math.max(20,Math.round(Math.min(gr.W,gr.H)*.08)),v=Math.round(gr.g??0);$('#r-gap').max=$('#n-gap').max=mx;if(document.activeElement!==$('#r-gap'))$('#r-gap').value=v;if(document.activeElement!==$('#n-gap'))$('#n-gap').value=v}}
+ ['scale','y','x','h','rot'].forEach(k=>{$('#r-'+k).closest('.row').hidden=E});document.querySelectorAll('[data-q=rl],[data-q=rr],[data-q=flip]').forEach(b=>b.hidden=E);
+ {const r=$('#r-w'),c=CTRLS.find(c=>c.k==='w');r.min=E?20:c.min;r.max=E?100:c.max;$('#n-w').min=r.min;$('#n-w').max=r.max;r.closest('.row').querySelector('label').textContent=E?'Box width':'Width'}
+ const bn=T?(T.empty?tileLabel(cur.sel).toLowerCase()+' box':'box '+tileLabel(cur.sel)):'';$('#adj-h').textContent=T?'Adjust '+bn:'Adjust';$('#adj-note').hidden=!T;if(T)$('#adj-note').textContent='These controls now change '+bn+' only. Click the box again, or “Done with this box”, to adjust the whole photo.';
  document.querySelectorAll('[data-q=fill],[data-q=fit]').forEach(b=>b.hidden=!!T);document.querySelectorAll('[data-q=preset],[data-q=pdone]').forEach(b=>b.hidden=!T);
- for(const c of CTRLS){const P=PC[c.k],v=T?T[P[0]]*P[1]:c.get(cur.t),r=$('#r-'+c.k),n=$('#n-'+c.k);
+ for(const c of CTRLS){const P=PC[c.k],v=E&&c.k==='w'?(T.ew??1)*100:T?T[P[0]]*P[1]:c.get(cur.t),r=$('#r-'+c.k),n=$('#n-'+c.k);
  if(c.k==='x'||c.k==='y'){const m=Math.round(T?(c.k==='x'?cur.S.w:cur.S.h):(c.k==='x'?cur.F.W:cur.F.H));r.min=-m;r.max=m}
  if(document.activeElement!==r)r.value=v;if(document.activeElement!==n)n.value=Math.round(v*10)/10}}
-$('#ctrls').addEventListener('input',e=>{const k=e.target.dataset.k,c=CTRLS.find(x=>x.k===k),v=parseFloat(e.target.value);if(!c||!cur.t||!isFinite(v))return;const T=selT();
- if(T){const P=PC[k];T[P[0]]=(k==='scale'||k==='w'||k==='h')?Math.max(.05,v/P[1]):v;rebuild()}else c.set(cur.t,v);draw()});
-$('#ctrls').addEventListener('change',()=>{if(cur.t)commit()});
+const onCtrl=e=>{const k=e.target.dataset.k,c=CTRLS.find(x=>x.k===k),v=parseFloat(e.target.value);if(!c||!cur.t||!isFinite(v))return;const T=selT();
+ if(T&&T.empty&&k==='w'){T.ew=Math.max(.2,Math.min(1,v/100));rebuild()}else if(T){const P=PC[k];T[P[0]]=(k==='scale'||k==='w'||k==='h')?Math.max(.05,v/P[1]):v/P[1];rebuild()}else c.set(cur.t,v);draw()};
+const onGap=e=>{const gr=cur.grid;const v=parseFloat(e.target.value);if(!gr||!gr.base||cur.layout!=='grid'||!isFinite(v))return;const g=Math.max(0,Math.min(+e.target.max||60,v));cur.gap=g;respace(gr,g);rebuild();draw()};
+['#r-gap','#n-gap'].forEach(q=>{$(q).addEventListener('input',onGap);$(q).addEventListener('change',e=>{onGap(e);if(cur.t)commit()})});
+['#ctrls','#ctrls-rot'].forEach(q=>{$(q).addEventListener('input',onCtrl);$(q).addEventListener('change',()=>{if(cur.t)commit()})});
 document.querySelector('#v-ed').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b||!cur.t)return;const q=b.dataset.q,T=selT();
  if(T){if(q==='pdone'){selBox(-1);return}if(q==='rl')T.r=((T.r-90+540)%360)-180;else if(q==='rr')T.r=((T.r+90+540)%360)-180;else if(q==='flip')T.fl*=-1;else if(q==='preset')Object.assign(T,PT0);rebuild();commit();draw();return}
  const t=cur.t;
@@ -976,7 +1132,7 @@ function gesture(){const a=[...ptrs.values()];if(a.length===1)return{x:a[0][0],y
 cv.addEventListener('pointerdown',e=>{if(!cur.t||cur.detecting)return;cv.setPointerCapture(e.pointerId);const p=fpt(e);ptrs.set(e.pointerId,p);
  if(ptrs.size===1){const hi=hitTile(p);
   if(hi>=0&&cur.layout!=='whole'){const T=cur.zt.tiles[hi],cr=cropFor(T,cur.dest[hi]),was=cur.sel===hi;if(!was){cur.sel=hi;rebuild()}
-   drag={kind:cur.layout==='grid'&&dragMode==='swap'?'swap':dragMode==='move'?'move':'pan',i:hi,p0:p,c0:[cr.x+cr.w/2,cr.y+cr.h/2],o0:[T.ox,T.oy],over:hi,moved:false,was}}
+   drag={kind:cur.layout==='grid'&&(dragMode==='swap'||T.empty)?'swap':dragMode==='move'?'move':'pan',i:hi,p0:p,c0:[cr.x+cr.w/2,cr.y+cr.h/2],o0:[T.ox,T.oy],over:hi,moved:false,was}}
   else{drag={kind:'photo',tap:hi,p0:p,desel:cur.sel>=0&&hi<0}}syncTileUI()}
  else drag={kind:'photo'};
  g0={g:gesture(),t:{...cur.t}};draw()});
@@ -1002,54 +1158,64 @@ document.addEventListener('keydown',e=>{if(document.body.dataset.view!=='ed'||!c
  if((e.key==='Delete'||e.key==='Backspace')&&selT()&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();setOut([cur.sel],true);return}
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo(e.shiftKey?1:-1);return}
  if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;const st=(e.shiftKey?10:1)/view.k*(window.devicePixelRatio||1);
- const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!m)return;e.preventDefault();const T=selT();if(T){const k=cur.t.s;T.ox+=m[0]*st/k;T.oy+=m[1]*st/k;rebuild()}else{cur.t.x+=m[0]*st;cur.t.y+=m[1]*st}draw();clearTimeout(nudgeT);nudgeT=setTimeout(commit,400)});
+ const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!m)return;e.preventDefault();const T=selT();if(T&&T.empty)return;if(T){const k=cur.t.s;T.ox+=m[0]*st/k;T.oy+=m[1]*st/k;rebuild()}else{cur.t.x+=m[0]*st;cur.t.y+=m[1]*st}draw();clearTimeout(nudgeT);nudgeT=setTimeout(commit,400)});
 
 /* ---------- box editor: check and correct the Zoom boxes by hand ---------- */
-const bx={boxes:[],sel:-1,add:false,drag:null},bcv=$('#bx-cv'),bctx=bcv.getContext('2d');let bview={k:1,css:1};
-function openBoxes(){if(!cur.shot||cur.detecting)return;bx.boxes=(cur.zt?cur.zt.tiles:[]).map(T=>({x:T.x,y:T.y,w:T.w,h:T.h}));bx.sel=-1;bx.oi=undefined;bxAdd(false);$('#m-box').hidden=false;sizeBx();$('#bx-save').focus()}
-function sizeBx(){const w=$('#bx-wrap'),S=cur.shot;if(!S)return;const aw=w.clientWidth-16,ah=w.clientHeight-16,r=S.w/S.h;let cw=aw,ch=aw/r;if(ch>ah){ch=ah;cw=ah*r}
- const dpr=Math.min(2,window.devicePixelRatio||1);bcv.style.width=cw+'px';bcv.style.height=ch+'px';bcv.width=Math.max(1,Math.round(cw*dpr));bcv.height=Math.max(1,Math.round(ch*dpr));bview={k:bcv.width/S.w,css:cw/S.w};drawBx()}
+const bx={boxes:[],sel:-1,add:false,drag:null,pg:0},bcv=$('#bx-cv'),bctx=bcv.getContext('2d');let bview={k:1,css:1};
+/* with several screenshots the editor shows one at a time; R is that screenshot's area of the combined sheet */
+const bxR=()=>{const S=cur.shot;if(multi()){const p=cur.pages[Math.min(bx.pg,cur.pages.length-1)];return{x:p.x,y:p.y,w:p.w,h:p.h}}return{x:0,y:0,w:S.w,h:S.h}};
+const inR=(b,R)=>{R=R||bxR();const x=b.x+b.w/2,y=b.y+b.h/2;return x>=R.x&&x<=R.x+R.w&&y>=R.y&&y<=R.y+R.h};
+function bxPage(d){const n=cur.pages.length;bx.pg=Math.max(0,Math.min(n-1,bx.pg+d));bx.sel=-1;bx.oi=undefined;bxAdd(false);sizeBx()}
+$('#bx-prev').addEventListener('click',()=>bxPage(-1));$('#bx-next').addEventListener('click',()=>bxPage(1));
+function openBoxes(){if(!cur.shot||cur.detecting)return;bx.pg=0;bx.boxes=realTiles().map(T=>({x:T.x,y:T.y,w:T.w,h:T.h}));bx.sel=-1;bx.oi=undefined;bxAdd(false);$('#m-box').hidden=false;sizeBx();$('#bx-save').focus()}
+function sizeBx(){const w=$('#bx-wrap'),S=cur.shot;if(!S)return;const R=bxR(),mp=multi(),aw=w.clientWidth-(mp?120:16),ah=w.clientHeight-(mp?56:16),r=R.w/R.h;
+ $('#bx-prev').hidden=$('#bx-next').hidden=$('#bx-pg').hidden=!mp;if(mp){$('#bx-prev').disabled=bx.pg<=0;$('#bx-next').disabled=bx.pg>=cur.pages.length-1;$('#bx-pg').textContent='Screenshot '+(bx.pg+1)+' of '+cur.pages.length}let cw=aw,ch=aw/r;if(ch>ah){ch=ah;cw=ah*r}
+ const dpr=Math.min(2,window.devicePixelRatio||1);bcv.style.width=cw+'px';bcv.style.height=ch+'px';bcv.width=Math.max(1,Math.round(cw*dpr));bcv.height=Math.max(1,Math.round(ch*dpr));bview={k:bcv.width/R.w,css:cw/R.w,R};drawBx()}
 const roBx=new ResizeObserver(()=>{if(!$('#m-box').hidden)sizeBx()});roBx.observe($('#bx-wrap'));
-function drawBx(){const S=cur.shot,k=bview.k,c=bctx,dpr=Math.min(2,window.devicePixelRatio||1);c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,bcv.width,bcv.height);c.drawImage(S.img,0,0,bcv.width,bcv.height);
- c.fillStyle='rgba(0,0,0,.5)';c.beginPath();c.rect(0,0,bcv.width,bcv.height);bx.boxes.forEach(b=>c.rect(b.x*k,b.y*k,b.w*k,b.h*k));c.fill('evenodd');
+function drawBx(){const S=cur.shot,k=bview.k,c=bctx,R=bview.R||bxR(),dpr=Math.min(2,window.devicePixelRatio||1);c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,bcv.width,bcv.height);c.drawImage(S.img,R.x,R.y,R.w,R.h,0,0,bcv.width,bcv.height);c.save();c.translate(-R.x*k,-R.y*k);
+ c.fillStyle='rgba(0,0,0,.5)';c.beginPath();c.rect(R.x*k,R.y*k,R.w*k,R.h*k);bx.boxes.forEach(b=>{if(inR(b,R))c.rect(b.x*k,b.y*k,b.w*k,b.h*k)});c.fill('evenodd');
  const fz=13*dpr;c.font='700 '+fz+'px Rubik,sans-serif';c.textBaseline='top';
- bx.boxes.forEach((b,i)=>{const on=i===bx.sel,col=on?'#ff5a36':'#22c55e';c.lineWidth=(on?3:2)*dpr;c.strokeStyle=col;c.strokeRect(b.x*k,b.y*k,b.w*k,b.h*k);
+ bx.boxes.forEach((b,i)=>{if(!inR(b,R))return;const on=i===bx.sel,col=on?'#ff5a36':'#22c55e';c.lineWidth=(on?3:2)*dpr;c.strokeStyle=col;c.strokeRect(b.x*k,b.y*k,b.w*k,b.h*k);
   const tx=String(i+1),tw=c.measureText(tx).width+fz*.8;c.fillStyle=col;c.fillRect(b.x*k,b.y*k,tw,fz*1.4);c.fillStyle='#fff';c.fillText(tx,b.x*k+fz*.4,b.y*k+fz*.22);
   if(on){const hs=9*dpr;for(const hx of[0,.5,1])for(const hy of[0,.5,1]){if(hx===.5&&hy===.5)continue;c.fillStyle='#fff';c.fillRect((b.x+b.w*hx)*k-hs/2,(b.y+b.h*hy)*k-hs/2,hs,hs);c.lineWidth=2*dpr;c.strokeStyle=col;c.strokeRect((b.x+b.w*hx)*k-hs/2,(b.y+b.h*hy)*k-hs/2,hs,hs)}}});
- const d=bx.drag;if(d&&d.kind==='new'){const r=normR(d.p0,d.p1);c.setLineDash([8*dpr,5*dpr]);c.lineWidth=2*dpr;c.strokeStyle='#ff5a36';c.strokeRect(r.x*k,r.y*k,r.w*k,r.h*k);c.setLineDash([])}
- $('#bx-count').textContent=bx.boxes.length?bx.boxes.length+' box'+(bx.boxes.length>1?'es':'')+(bx.sel>=0?' · box '+(bx.sel+1)+' selected':''):'No boxes yet. Use “Draw a new box”.';$('#bx-del').disabled=bx.sel<0}
+ const d=bx.drag;if(d&&d.kind==='new'){const r=normR(d.p0,d.p1);c.setLineDash([8*dpr,5*dpr]);c.lineWidth=2*dpr;c.strokeStyle='#ff5a36';c.strokeRect(r.x*k,r.y*k,r.w*k,r.h*k);c.setLineDash([])}c.restore();
+ const nv=bx.boxes.filter(b=>inR(b,R)).length;$('#bx-count').textContent=(multi()?'Screenshot '+(bx.pg+1)+' of '+cur.pages.length+' · ':'')+(nv?nv+' box'+(nv!==1?'es':'')+(multi()?' here, '+bx.boxes.length+' in all':'')+(bx.sel>=0?' · box '+(bx.sel+1)+' selected':''):'No boxes'+(multi()?' on this screenshot':'')+' yet. Use “Draw a new box”.');$('#bx-del').disabled=bx.sel<0}
 const normR=(a,b)=>({x:Math.min(a[0],b[0]),y:Math.min(a[1],b[1]),w:Math.abs(a[0]-b[0]),h:Math.abs(a[1]-b[1])});
 function bxAdd(v){bx.add=v;$('#bx-add').setAttribute('aria-pressed',v);$('#bx-add').textContent=v?'Drag on the screenshot…':'Draw a new box'}
-const bpt=e=>{const r=bcv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*cur.shot.w,(e.clientY-r.top)/r.height*cur.shot.h]};
+const bpt=e=>{const r=bcv.getBoundingClientRect(),R=bview.R||bxR();return[R.x+(e.clientX-r.left)/r.width*R.w,R.y+(e.clientY-r.top)/r.height*R.h]};
 function bxHandle(p){const b=bx.boxes[bx.sel];if(!b)return null;const tol=12/bview.css;
  for(const hx of[0,.5,1])for(const hy of[0,.5,1]){if(hx===.5&&hy===.5)continue;if(Math.abs(p[0]-(b.x+b.w*hx))<=tol&&Math.abs(p[1]-(b.y+b.h*hy))<=tol)return{l:hx===0,r:hx===1,t:hy===0,b:hy===1}}
  if(p[0]>=b.x-tol&&p[0]<=b.x+b.w+tol&&p[1]>=b.y-tol&&p[1]<=b.y+b.h+tol){const e={l:Math.abs(p[0]-b.x)<=tol,r:Math.abs(p[0]-b.x-b.w)<=tol,t:Math.abs(p[1]-b.y)<=tol,b:Math.abs(p[1]-b.y-b.h)<=tol};if(e.l||e.r||e.t||e.b)return e}return null}
 bcv.addEventListener('pointerdown',e=>{if(!cur.shot)return;bcv.setPointerCapture(e.pointerId);const p=bpt(e);
  if(bx.add){bx.drag={kind:'new',p0:p,p1:p}}else{const h=bxHandle(p);if(h)bx.drag={kind:'size',h,b0:{...bx.boxes[bx.sel]},p0:p};
-  else{let hit=-1;bx.boxes.forEach((b,i)=>{if(p[0]>=b.x&&p[0]<=b.x+b.w&&p[1]>=b.y&&p[1]<=b.y+b.h)hit=i});bx.sel=hit;bx.drag=hit>=0?{kind:'move',b0:{...bx.boxes[hit]},p0:p}:null}}drawBx()});
+  else{let hit=-1;bx.boxes.forEach((b,i)=>{if(inR(b)&&p[0]>=b.x&&p[0]<=b.x+b.w&&p[1]>=b.y&&p[1]<=b.y+b.h)hit=i});bx.sel=hit;bx.drag=hit>=0?{kind:'move',b0:{...bx.boxes[hit]},p0:p}:null}}drawBx()});
 bcv.addEventListener('pointermove',e=>{const p=bpt(e),S=cur.shot,d=bx.drag;
- if(!d){const h=bx.add?null:bxHandle(p);bcv.style.cursor=bx.add?'crosshair':h?((h.l||h.r)&&(h.t||h.b)?(h.l===h.t?'nwse-resize':'nesw-resize'):(h.l||h.r)?'ew-resize':'ns-resize'):bx.boxes.some(b=>p[0]>=b.x&&p[0]<=b.x+b.w&&p[1]>=b.y&&p[1]<=b.y+b.h)?'move':'default';return}
- const dx=p[0]-d.p0[0],dy=p[1]-d.p0[1],b=bx.boxes[bx.sel],m=16;
- if(d.kind==='new')d.p1=[Math.max(0,Math.min(S.w,p[0])),Math.max(0,Math.min(S.h,p[1]))];
- else if(d.kind==='move'){b.x=Math.max(0,Math.min(S.w-b.w,d.b0.x+dx));b.y=Math.max(0,Math.min(S.h-b.h,d.b0.y+dy))}
- else{let x0=d.b0.x,y0=d.b0.y,x1=x0+d.b0.w,y1=y0+d.b0.h;if(d.h.l)x0=Math.max(0,Math.min(x1-m,x0+dx));if(d.h.r)x1=Math.min(S.w,Math.max(x0+m,x1+dx));if(d.h.t)y0=Math.max(0,Math.min(y1-m,y0+dy));if(d.h.b)y1=Math.min(S.h,Math.max(y0+m,y1+dy));Object.assign(b,{x:x0,y:y0,w:x1-x0,h:y1-y0})}
+ if(!d){const h=bx.add?null:bxHandle(p);bcv.style.cursor=bx.add?'crosshair':h?((h.l||h.r)&&(h.t||h.b)?(h.l===h.t?'nwse-resize':'nesw-resize'):(h.l||h.r)?'ew-resize':'ns-resize'):bx.boxes.some(b=>inR(b)&&p[0]>=b.x&&p[0]<=b.x+b.w&&p[1]>=b.y&&p[1]<=b.y+b.h)?'move':'default';return}
+ const dx=p[0]-d.p0[0],dy=p[1]-d.p0[1],b=bx.boxes[bx.sel],m=16,R=bxR(),X0=R.x,Y0=R.y,X1=R.x+R.w,Y1=R.y+R.h;
+ if(d.kind==='new')d.p1=[Math.max(X0,Math.min(X1,p[0])),Math.max(Y0,Math.min(Y1,p[1]))];
+ else if(d.kind==='move'){b.x=Math.max(X0,Math.min(X1-b.w,d.b0.x+dx));b.y=Math.max(Y0,Math.min(Y1-b.h,d.b0.y+dy))}
+ else{let x0=d.b0.x,y0=d.b0.y,x1=x0+d.b0.w,y1=y0+d.b0.h;if(d.h.l)x0=Math.max(X0,Math.min(x1-m,x0+dx));if(d.h.r)x1=Math.min(X1,Math.max(x0+m,x1+dx));if(d.h.t)y0=Math.max(Y0,Math.min(y1-m,y0+dy));if(d.h.b)y1=Math.min(Y1,Math.max(y0+m,y1+dy));Object.assign(b,{x:x0,y:y0,w:x1-x0,h:y1-y0})}
  drawBx()});
 const bxUp=()=>{const d=bx.drag;bx.drag=null;if(d&&d.kind==='new'){const r=normR(d.p0,d.p1);if(r.w>=16&&r.h>=16){bx.boxes.push(r);bx.sel=bx.boxes.length-1}bxAdd(false)}drawBx()};
 bcv.addEventListener('pointerup',bxUp);bcv.addEventListener('pointercancel',bxUp);
 $('#bx-add').addEventListener('click',()=>bxAdd(!bx.add));
 $('#bx-del').addEventListener('click',()=>{if(bx.sel<0)return;bx.boxes.splice(bx.sel,1);bx.sel=-1;drawBx()});
-$('#bx-clear').addEventListener('click',()=>{bx.boxes=[];bx.sel=-1;drawBx()});
-$('#bx-same').addEventListener('click',()=>{if(!bx.boxes.length)return;const w=med(bx.boxes.map(b=>b.w)),h=med(bx.boxes.map(b=>b.h)),S=cur.shot;bx.boxes.forEach(b=>{const cx=b.x+b.w/2,cy=b.y+b.h/2;b.w=w;b.h=h;b.x=Math.max(0,Math.min(S.w-w,cx-w/2));b.y=Math.max(0,Math.min(S.h-h,cy-h/2))});drawBx()});
-$('#bx-detect').addEventListener('click',()=>{const n=cur.zopts.length;if(n){bx.oi=((bx.oi??cur.zoi)+1+n)%n;if(bx.oi<0)bx.oi=0;bx.boxes=cur.zopts[bx.oi].tiles.map(T=>({x:T.x,y:T.y,w:T.w,h:T.h}));bx.sel=-1;drawBx();toast('Reading '+(bx.oi+1)+' of '+n+': '+bx.boxes.length+' boxes.');return}
+$('#bx-clear').addEventListener('click',()=>{const R=bxR();bx.boxes=bx.boxes.filter(b=>!inR(b,R));bx.sel=-1;drawBx()});
+$('#bx-same').addEventListener('click',()=>{const R=bxR(),vb=bx.boxes.filter(b=>inR(b,R));if(!vb.length)return;const w=med(vb.map(b=>b.w)),h=med(vb.map(b=>b.h));vb.forEach(b=>{const cx=b.x+b.w/2,cy=b.y+b.h/2;b.w=w;b.h=h;b.x=Math.max(R.x,Math.min(R.x+R.w-w,cx-w/2));b.y=Math.max(R.y,Math.min(R.y+R.h-h,cy-h/2))});drawBx()});
+$('#bx-detect').addEventListener('click',()=>{if(multi()){const p=cur.pages[bx.pg],R=bxR(),n=p.opts.length;if(!n){toast('No other readings for this screenshot. Draw the boxes by hand.');return}
+  p.bi=((p.bi??p.oi)+1)%n;bx.boxes=bx.boxes.filter(b=>!inR(b,R)).concat(p.opts[p.bi].tiles.map(T=>({x:T.x+p.x,y:T.y+p.y,w:T.w,h:T.h})));bx.sel=-1;drawBx();toast('Screenshot '+(bx.pg+1)+', reading '+(p.bi+1)+' of '+n+': '+p.opts[p.bi].tiles.length+' boxes.');return}
+ const n=cur.zopts.length;if(n){bx.oi=((bx.oi??cur.zoi)+1+n)%n;if(bx.oi<0)bx.oi=0;bx.boxes=cur.zopts[bx.oi].tiles.map(T=>({x:T.x,y:T.y,w:T.w,h:T.h}));bx.sel=-1;drawBx();toast('Reading '+(bx.oi+1)+' of '+n+': '+bx.boxes.length+' boxes.');return}
  let z=null;try{z=detectTiles(cur.shot.img)}catch(e){}bx.boxes=z?z.tiles.map(T=>({x:T.x,y:T.y,w:T.w,h:T.h})):[];bx.sel=-1;drawBx();toast(z?'Found '+z.tiles.length+' boxes.':'No boxes found automatically. Draw them by hand.')});
-$('#bx-cancel').addEventListener('click',()=>{$('#m-box').hidden=true;bx.drag=null});
+$('#bx-cancel').addEventListener('click',()=>{$('#m-box').hidden=true;bx.drag=null;(cur.pages||[]).forEach(p=>{delete p.bi})});
 $('#bx-save').addEventListener('click',()=>{const S=cur.shot,bs=bx.boxes.filter(b=>b.w>=16&&b.h>=16).map(b=>({x:b.x,y:b.y,w:b.w,h:b.h}));$('#m-box').hidden=true;
  const sig=a=>a.map(b=>[b.x,b.y,b.w,b.h].map(Math.round).join()).sort().join('|');cur.zoi=bs.length?cur.zopts.findIndex(o=>sig(o.tiles)===sig(bs)):0;if(!cur.zopts.length)cur.zoi=0;
  const old=cur.zt;cur.zt=bs.length?{bg:old?old.bg:'rgb(26,26,26)',tiles:sortTiles(bs.map(b=>newTile(b.x,b.y,b.w,b.h)))}:null;cur.sel=-1;cur.grid=null;assignFaces();
- runAI(cur.zt?(cur.layout==='whole'?undefined:cur.layout):'whole');cur.hist=[];cur.hi=-1;commit();syncTileUI();draw();toast(cur.zt?'Using '+cur.zt.tiles.length+' boxes.':'No boxes, so the screenshot is used as one photo.')});
+ if(multi()){cur.pages.forEach(p=>{if(p.bi!==undefined){p.oi=p.bi;delete p.bi}});syncPages()}
+ runAI(cur.zt?(cur.layout==='whole'?undefined:cur.layout):'whole');cur.hist=[];cur.hi=-1;commit();syncTileUI();draw();toast(cur.zt?'Using '+realTiles().length+' boxes'+(multi()?' from '+cur.pages.length+' screenshots, packed into one rectangle.':'.'):'No boxes, so the screenshot is used as one photo.')});
 document.addEventListener('keydown',e=>{if($('#m-box').hidden||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;const b=bx.boxes[bx.sel];
+ if(multi()&&!b&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();bxPage(e.key==='ArrowLeft'?-1:1);return}
  if((e.key==='Delete'||e.key==='Backspace')&&b){e.preventDefault();$('#bx-del').click();return}
- const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!m||!b)return;e.preventDefault();const st=(e.shiftKey?10:1)/bview.css,S=cur.shot;b.x=Math.max(0,Math.min(S.w-b.w,b.x+m[0]*st));b.y=Math.max(0,Math.min(S.h-b.h,b.y+m[1]*st));drawBx()});
+ const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!m||!b)return;e.preventDefault();const st=(e.shiftKey?10:1)/bview.css,R=bxR();b.x=Math.max(R.x,Math.min(R.x+R.w-b.w,b.x+m[0]*st));b.y=Math.max(R.y,Math.min(R.y+R.h-b.h,b.y+m[1]*st));drawBx()});
 
 /* ---------- export ---------- */
 let fmt='png';
@@ -1084,7 +1250,7 @@ $('#dl-again').addEventListener('click',()=>{$('#dl-form').hidden=false;$('#dl-d
 $('#dl-new').addEventListener('click',()=>{closeModal();show('pv')});
 $('#dl-home').addEventListener('click',()=>{closeModal();show('lib')});
 
-if(location.hostname==='localhost')window.__hf={detectTiles,loadImg,findBoxes,mk,zoomConfigs,detectFaces,boxPt:i=>{const D=cur.dest[i],[fx,fy]=toFrame(...pT(i,D.x+D.w/2,D.y+D.h/2),cur.t,cur.S),r=cv.getBoundingClientRect();return[r.left+fx/cur.F.W*r.width,r.top+fy/cur.F.H*r.height]},st:()=>({layout:cur.layout,sel:cur.sel,T:cur.zt&&cur.zt.tiles.map(T=>[T.r,T.ps,T.ox])})};
+if(location.hostname==='localhost')window.__hf={gr0:()=>({cells:cur.grid.cells,e:cur.grid.assign.map(t=>!!cur.zt.tiles[t].empty)}),tl:()=>({t:cur.t,tiles:cur.zt.tiles.map(T=>({z:+T.z.toFixed(3),ps:T.ps,e:!!T.empty})),order:(gridOrder()||[]).map(T=>cur.zt.tiles.indexOf(T))}),gr:()=>cur.grid&&{rows:cur.grid.rows,empty:cur.grid.cells.filter((c,j)=>cur.zt.tiles[cur.grid.assign[j]].empty),cells:cur.grid.cells.filter((c,j)=>!cur.zt.tiles[cur.grid.assign[j]].empty)},emptyIdx:()=>cur.zt.tiles.map((T,i)=>T.empty?i:-1).filter(i=>i>=0),detectTiles,loadImg,findBoxes,mk,zoomConfigs,detectFaces,boxPt:i=>{const D=cur.dest[i],[fx,fy]=toFrame(...pT(i,D.x+D.w/2,D.y+D.h/2),cur.t,cur.S),r=cv.getBoundingClientRect();return[r.left+fx/cur.F.W*r.width,r.top+fy/cur.F.H*r.height]},st:()=>({ty:cur.t&&cur.t.y,layout:cur.layout,sel:cur.sel,T:cur.zt&&cur.zt.tiles.map(T=>[T.r,T.ps,T.ox])})};
 function startApp(){show('lib');renderLib();Store.init()}
 if(ss.get('hf_auth')==='1')unlock();else setTimeout(()=>$('#pw').focus(),50);
 }
