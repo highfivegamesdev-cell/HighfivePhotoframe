@@ -307,13 +307,13 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
      <div class="btns" style="margin-bottom:14px"><button class="btn acc" id="tl-fix" type="button" hidden>Fix cut-off boxes</button><button class="btn" id="tl-edit" type="button">Check &amp; edit boxes</button></div>
      <div class="seg" id="seg-lay"><button type="button" data-v="whole" aria-pressed="true">Whole photo</button><button type="button" data-v="keep" aria-pressed="false">Keep layout</button><button type="button" data-v="grid" aria-pressed="false">Rearrange</button></div>
      <div id="tl-tools" hidden>
-      <div class="field" id="tl-drag" style="margin-top:14px"><span>Dragging a box</span><div class="seg" id="seg-drag"><button type="button" data-v="swap" aria-pressed="true">Swaps places</button><button type="button" data-v="pan" aria-pressed="false">Moves inside</button><button type="button" data-v="move" aria-pressed="false">Moves the box</button></div></div>
+      <div class="field" id="tl-drag" style="margin-top:14px"><span>Dragging a box</span><div class="seg" id="seg-drag"><button type="button" data-v="swap" aria-pressed="true">Swaps places</button><button type="button" data-v="pan" aria-pressed="false">Moves inside</button><button type="button" data-v="row" aria-pressed="false">Drag row</button><button type="button" data-v="move" aria-pressed="false">Moves the box</button></div></div>
       <div class="btns"><button class="btn" id="tl-auto" type="button">Auto-zoom all boxes</button><button class="btn" id="tl-unzoom" type="button">Unzoom all</button><button class="btn ghost" id="tl-show" type="button" hidden></button></div>
       <p class="hint" id="tl-hint">Click a box in the photo or the list to edit just that box: it turns orange, and the Adjust controls then move, scale, stretch or rotate only that box. Click it again to deselect.</p>
       <div id="tl-sel" hidden style="margin-top:14px;padding-top:14px;border-top:2px solid var(--line)">
        <h3 id="tl-name" style="font-size:17px;margin-bottom:6px"></h3>
        <div class="row"><label for="tz-r">Zoom inside</label><input type="range" id="tz-r" min="100" max="400" step="1"><input type="number" id="tz-n" min="100" max="400" step="1" aria-label="Zoom inside the box in percent"></div>
-       <div class="btns"><button class="btn" id="tz-auto" type="button">Auto-zoom</button><button class="btn" id="tz-hide" type="button">Remove from photo</button><button class="btn ghost" id="tz-done" type="button">Done</button></div>
+       <div class="btns"><button class="btn" id="tz-auto" type="button">Auto-zoom</button><button class="btn" id="tz-up" type="button">Row up</button><button class="btn" id="tz-down" type="button">Row down</button><button class="btn" id="tz-hide" type="button">Remove from photo</button><button class="btn ghost" id="tz-done" type="button">Done</button></div>
       </div>
      </div>
     </div>
@@ -321,6 +321,9 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
      <h2 id="adj-h">Adjust</h2>
      <p class="adjnote" id="adj-note" hidden></p>
      <div id="ctrls"></div>
+     <div class="row" id="bw-row" hidden><label for="r-bw">Box width</label><input type="range" id="r-bw" min="50" max="200" step="1"><input type="number" id="n-bw" min="50" max="200" step="1" aria-label="Width of this box in its row, in percent"></div>
+     <div class="row" id="bkw-row" hidden><label for="r-bkw">Block width</label><input type="range" id="r-bkw" min="30" max="200" step="1"><input type="number" id="n-bkw" min="30" max="200" step="1" aria-label="Width of the whole block of photos in percent"></div>
+     <div class="row" id="bkh-row" hidden><label for="r-bkh">Block height</label><input type="range" id="r-bkh" min="30" max="200" step="1"><input type="number" id="n-bkh" min="30" max="200" step="1" aria-label="Height of the whole block of photos in percent"></div>
      <div class="row" id="gap-row" hidden><label for="r-gap">Border width</label><input type="range" id="r-gap" min="0" max="60" step="1"><input type="number" id="n-gap" min="0" max="60" step="1" aria-label="Border width between boxes in pixels"></div>
      <div class="btns">
       <button class="btn" data-q="flip" type="button">Flip</button><button class="btn" data-q="fill" type="button">Fill window</button><button class="btn" data-q="fit" type="button">Fit whole image</button><button class="btn" data-q="preset" type="button" hidden>Reset this box</button><button class="btn ghost" data-q="pdone" type="button" hidden>Done with this box</button>
@@ -621,8 +624,8 @@ function autoFit(){const F=cur.F,S=cur.S,O=F.O,iw=S.w,ih=S.h,sC=coverScale(),ocx
    2. Split the screenshot along runs of background (rows, then columns, recursively) to get candidate boxes.
    3. Keep video-shaped boxes, group them by size, and use Zoom's regular grid (equal boxes, equal gaps,
       last row centred) to fill in boxes that blend into the background, such as cameras that are off. */
-const newTile=(x,y,w,h)=>({x,y,w,h,z:1,cx:x+w/2,cy:y+h/2,hidden:false,faces:[],r:0,fl:1,ps:1,psx:1,psy:1,ox:0,oy:0,ew:1});
-const PT0={r:0,fl:1,ps:1,psx:1,psy:1,ox:0,oy:0,ew:1},PTK=Object.keys(PT0);
+const newTile=(x,y,w,h)=>({x,y,w,h,z:1,cx:x+w/2,cy:y+h/2,hidden:false,faces:[],r:0,fl:1,ps:1,psx:1,psy:1,ox:0,oy:0,ew:1,pw:1});
+const PT0={r:0,fl:1,ps:1,psx:1,psy:1,ox:0,oy:0,ew:1,pw:1},PTK=Object.keys(PT0);
 function sortTiles(ts){const mh=med(ts.map(t=>t.h))||1;return ts.sort((a,b)=>Math.abs(a.y-b.y)<mh/2?a.x-b.x:a.y-b.y)}
 function detectTiles(img){const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,k=Math.min(1,2000/Math.max(iw,ih)),W=Math.round(iw*k),H=Math.round(ih*k);
  const cvs=mk(W,H),c2=cvs.getContext('2d',{willReadFrequently:true});c2.drawImage(img,0,0,W,H);const d=c2.getImageData(0,0,W,H).data;
@@ -733,22 +736,41 @@ function gridLayout(ord){const F=cur.F,O=F.O,W=Math.round(O.w),H=Math.round(O.h)
     const ff=faceFit(pc),sc=10*ff.mn+5*ff.mean+14*ff.ret+cur.boxPri*(mn>=.99?1:mn-.3)-6*v.filter(x=>x<.99).length+1.5*mean-1.2*dist/n+3*Math.log(area/(W*H))+(P.k==='centre'?-1.5:0);
     if(!best||sc>best.sc)best={sc,cells:pc,ec,r,c,rows:P.rows,k:P.k}}}}
  const rd=cl=>({x:Math.round(cl.x),y:Math.round(cl.y),w:Math.round(cl.w),h:Math.round(cl.h)});
- const cl=best.cells.concat(best.ec).map(rd);return{W,H,g,k:best.k,r:best.r,c:best.c,rows:best.rows,assign:vis.concat(evis),cells:cl,base:cl.map(c=>({...c}))}}
+ const cl=best.cells.concat(best.ec).map(rd);const bx0=Math.min(...cl.map(c=>c.x)),by0=Math.min(...cl.map(c=>c.y));return{blk0:{x:bx0,y:by0,w:Math.max(...cl.map(c=>c.x+c.w))-bx0,h:Math.max(...cl.map(c=>c.y+c.h))-by0},W,H,g,k:best.k,r:best.r,c:best.c,rows:best.rows,assign:vis.concat(evis),cells:cl,base:cl.map(c=>({...c}))}}
 /* border width: re-space the current grid with a new gap between the boxes, keeping its rows, its outer edges and who sits where */
-function respace(gr,g){const B=gr.base;if(!B||!B.length)return;const rows=[];B.forEach(c=>{let R=rows.find(R=>Math.abs(R.y-c.y)<c.h/2);if(!R){R={y:c.y,cs:[]};rows.push(R)}R.cs.push(c)});rows.sort((a,b)=>a.y-b.y);rows.forEach(R=>R.cs.sort((a,b)=>a.x-b.x));
- const x0=Math.min(...B.map(c=>c.x)),y0=Math.min(...B.map(c=>c.y)),bw=Math.max(...B.map(c=>c.x+c.w))-x0,bh=Math.max(...B.map(c=>c.y+c.h))-y0,n=rows.length,cmax=Math.max(...rows.map(R=>R.cs.length));
- const ch=Math.max(4,(bh-(n-1)*g)/n),cw=Math.max(4,(bw-(cmax-1)*g)/cmax);
- rows.forEach((R,r)=>{const k=R.cs.length,full=R.cs[0].x-x0<2&&x0+bw-(R.cs[k-1].x+R.cs[k-1].w)<2,w=k===cmax||!full?cw:(bw-(k-1)*g)/k,sx=x0+(bw-(k*w+(k-1)*g))/2;
-  R.cs.forEach((c,q)=>{const nx=Math.round(sx+q*(w+g)),ny=Math.round(y0+r*(ch+g));c.x=nx;c.y=ny;c.w=Math.round(sx+q*(w+g)+w)-nx;c.h=Math.round(y0+r*(ch+g)+ch)-ny})});gr.g=g}
-/* a thinner empty box gives its width to the people in the same row, so every row still runs edge to edge.
-   Heights never change, and nobody's box is stretched more than 50% wider. */
-function ewCells(g){const Z=cur.zt,B=g.base;if(!B||!Z)return g.cells;const out=B.map(c=>({...c})),T=j=>Z.tiles[g.assign[j]],ew=t=>t&&t.empty?Math.max(.2,Math.min(1,t.ew??1)):1,rows=new Map();
+/* the grid's rows, top to bottom, each with its cells left to right; full = the row runs edge to edge (stretched) */
+function gridRows(gr){const B=gr.base,rows=[];B.forEach((c,j)=>{let R=rows.find(R=>Math.abs(R.y-c.y)<c.h/2);if(!R){R={y:c.y,js:[]};rows.push(R)}R.js.push(j)});rows.sort((a,b)=>a.y-b.y);rows.forEach(R=>R.js.sort((a,b)=>B[a].x-B[b].x));
+ const x0=Math.min(...B.map(c=>c.x)),x1=Math.max(...B.map(c=>c.x+c.w)),cmax=Math.max(...rows.map(R=>R.js.length));rows.forEach(R=>{const a=B[R.js[0]],b=B[R.js[R.js.length-1]];R.full=R.js.length===cmax||(a.x-x0<2&&x1-(b.x+b.w)<2)});return rows}
+const gridGap=gr=>{if(gr.g!=null)return gr.g;const rows=gridRows(gr),R=rows.find(R=>R.js.length>1);return R?gr.base[R.js[1]].x-(gr.base[R.js[0]].x+gr.base[R.js[0]].w):Math.max(2,Math.round(Math.min(gr.W,gr.H)*.012))};
+/* lay rows out again inside the same outer block: used for the border width and for moving rows */
+function placeRows(gr,rows,g,box){const B=gr.base;if(!B||!B.length)return;
+ const x0=box?box.x:Math.min(...B.map(c=>c.x)),y0=box?box.y:Math.min(...B.map(c=>c.y)),bw=box?box.w:Math.max(...B.map(c=>c.x+c.w))-x0,bh=box?box.h:Math.max(...B.map(c=>c.y+c.h))-y0,n=rows.length,cmax=Math.max(...rows.map(R=>R.js.length));
+ const ch=Math.max(4,(bh-(n-1)*g)/n),cw=Math.max(4,(bw-(cmax-1)*g)/cmax),nb=[],na=[];
+ rows.forEach((R,r)=>{const k=R.js.length,w=k===cmax||!R.full?cw:(bw-(k-1)*g)/k,sx=x0+(bw-(k*w+(k-1)*g))/2;
+  R.js.forEach((j,q)=>{const nx=Math.round(sx+q*(w+g)),ny=Math.round(y0+r*(ch+g));nb.push({x:nx,y:ny,w:Math.round(sx+q*(w+g)+w)-nx,h:Math.round(y0+r*(ch+g)+ch)-ny});na.push(gr.assign[j])})});
+ gr.base=nb;gr.assign=na;gr.cells=nb.map(c=>({...c}));gr.rows=rows.map(R=>R.js.length);gr.g=g}
+/* block size: the whole rectangle of photos made wider/narrower or taller/shorter around its centre; boxes are laid out again, never stretched */
+const blkOn=()=>(cur.blkW||1)!==1||(cur.blkH||1)!==1;
+function applyBlock(gr){if(!gr||!gr.base||!gr.blk0)return;const fw=cur.blkW||1,fh=cur.blkH||1;const b=gr.blk0,w=Math.min(gr.W,b.w*fw),h=Math.min(gr.H,b.h*fh);
+ const x=Math.max(0,Math.min(gr.W-w,b.x+b.w/2-w/2)),y=Math.max(0,Math.min(gr.H-h,b.y+b.h/2-h/2));placeRows(gr,gridRows(gr),gridGap(gr),{x,y,w,h})}
+function respace(gr,g){placeRows(gr,gridRows(gr),g)}
+const rowOf=(gr,ti)=>gridRows(gr).findIndex(R=>R.js.some(j=>gr.assign[j]===ti));
+/* swap two whole rows (a short, centred row stays centred wherever it goes) */
+function swapRows(a,b){const gr=cur.grid;if(!gr||!gr.base||cur.layout!=='grid')return false;const rows=gridRows(gr);if(a<0||b<0||a>=rows.length||b>=rows.length||a===b)return false;
+ [rows[a],rows[b]]=[rows[b],rows[a]];placeRows(gr,rows,gridGap(gr));rebuild();return true}
+/* box widths: an empty box can be made thinner, a person's box thinner or wider. The other people in the row give or take the
+   difference, so every row still runs edge to edge. Heights never change, and nobody else is squeezed below half or stretched past 1.5×. */
+function ewCells(g){const Z=cur.zt,B=g.base;if(!B||!Z)return g.cells;const out=B.map(c=>({...c})),T=j=>Z.tiles[g.assign[j]],
+  f=t=>!t?1:t.empty?Math.max(.2,Math.min(1,t.ew??1)):Math.max(.5,Math.min(2,t.pw??1)),rows=new Map();
  B.forEach((c,j)=>{let k=[...rows.keys()].find(y=>Math.abs(y-c.y)<c.h/2);if(k===undefined){k=c.y;rows.set(k,[])}rows.get(k).push(j)});
- for(const R of rows.values()){R.sort((a,b)=>B[a].x-B[b].x);const em=R.filter(j=>ew(T(j))<1);if(!em.length)continue;const pp=R.filter(j=>T(j)&&!T(j).empty);
-  const want=em.reduce((s,j)=>s+B[j].w*(1-ew(T(j))),0),f=pp.length?Math.min(1,pp.reduce((s,j)=>s+B[j].w*.5,0)/want):1;
-  const W=j=>ew(T(j))<1?B[j].w*(1-(1-ew(T(j)))*f):B[j].w,freed=em.reduce((s,j)=>s+B[j].w-W(j),0),add=pp.length?freed/pp.length:0;
-  const gap=R.length>1?B[R[1]].x-(B[R[0]].x+B[R[0]].w):0,x0=B[R[0]].x,span=B[R[R.length-1]].x+B[R[R.length-1]].w-x0,ws=R.map(j=>pp.includes(j)?B[j].w+add:W(j));
-  let x=x0+(pp.length?0:(span-(ws.reduce((a,b)=>a+b,0)+gap*(R.length-1)))/2);R.forEach((j,q)=>{out[j].x=Math.round(x);out[j].w=Math.round(x+ws[q])-Math.round(x);x+=ws[q]+gap});if(pp.length){const L=out[R[R.length-1]];L.w=x0+span-L.x}}
+ for(const R of rows.values()){R.sort((a,b)=>B[a].x-B[b].x);if(R.every(j=>f(T(j))===1))continue;
+  /* flex: people at their normal width, who give or take space. neutral: empty boxes at their normal width, which keep it. adj: boxes you resized */
+  const flex=R.filter(j=>T(j)&&!T(j).empty&&f(T(j))===1),neutral=R.filter(j=>T(j)&&T(j).empty&&f(T(j))===1),adj=R.filter(j=>!flex.includes(j)&&!neutral.includes(j)),people=R.some(j=>T(j)&&!T(j).empty);
+  const tot=R.reduce((s,j)=>s+B[j].w,0)-neutral.reduce((s,j)=>s+B[j].w,0),A=adj.reduce((s,j)=>s+B[j].w*f(T(j)),0),flexB=flex.reduce((s,j)=>s+B[j].w,0);let sf=1,sa=1;
+  if(flex.length){sf=Math.max(.5,Math.min(1.5,(tot-A)/flexB));sa=A?(tot-flexB*sf)/A:1}else if(people&&A)sa=tot/A;
+  const ws=R.map(j=>flex.includes(j)?B[j].w*sf:neutral.includes(j)?B[j].w:B[j].w*f(T(j))*sa),fill=flex.length||people;
+  const gap=R.length>1?B[R[1]].x-(B[R[0]].x+B[R[0]].w):0,x0=B[R[0]].x,span=B[R[R.length-1]].x+B[R[R.length-1]].w-x0;
+  let x=x0+(fill?0:(span-(ws.reduce((a,b)=>a+b,0)+gap*(R.length-1)))/2);R.forEach((j,q)=>{out[j].x=Math.round(x);out[j].w=Math.round(x+ws[q])-Math.round(x);x+=ws[q]+gap});if(fill){const L=out[R[R.length-1]];L.w=x0+span-L.x}}
  return out}
 /* empty boxes sit in the bottom corners: bottom-right first, then bottom-left, then working inwards (and up a row if needed) */
 function emptyCells(rows,ne){const E=new Set();if(!ne)return E;let start=rows.reduce((a,k)=>a+k,0);
@@ -777,7 +799,7 @@ function syncEmpties(){const Z=cur.zt;if(!Z)return;const want=cur.empties||0,hav
  const r=Z.tiles.filter(T=>!T.empty),e=Z.tiles.filter(T=>T.empty);Z.tiles=r.concat(e)}
 /* place everything for a layout; with no layout given, try each and keep the best */
 function placeLayout(L){syncEmpties();const Z=cur.zt;cur.layout=Z?L:'whole';
- if(cur.layout==='grid'){cur.grid=gridLayout();const a=cur.grid.cells[0];Z.tiles.forEach(T=>autoZoom(T,a?a.w/a.h:T.w/T.h))}
+ if(cur.layout==='grid'){cur.grid=gridLayout();if(blkOn())applyBlock(cur.grid);const a=cur.grid.cells[0];Z.tiles.forEach(T=>autoZoom(T,a?a.w/a.h:T.w/T.h))}
  else if(cur.layout==='keep')Z.tiles.forEach(T=>autoZoom(T,T.w/T.h));
  rebuild();cur.t=cur.layout==='grid'?baseT(coverScale()):autoFit()}
 function runAI(L){if((multi()||cur.empties)&&cur.zt){placeLayout('grid');return}if(L==='whole'&&cur.zt&&cur.zt.tiles.some(T=>T.hidden))L=undefined;if(L||!cur.zt){placeLayout(L||'whole');return}
@@ -804,6 +826,7 @@ function compose(ctx,k,o={}){const F=cur.F,S=cur.S,t=cur.t,O=F.O;ctx.save();ctx.
   cur.dest.forEach((D,i)=>{if(!D||i===cur.sel&&cur.layout!=='whole')return;const em=cur.zt.tiles[i]&&cur.zt.tiles[i].empty,v=em?1:o.tv[i],col=em?'#9ca3af':v>=.98?'#22c55e':v>=.6?'#f59e0b':'#f43f5e';const cs=quadI(i,ctx);ctx.setLineDash(em||v<.98?[7/k,5/k]:[]);ctx.lineWidth=2/k;ctx.strokeStyle=col;ctx.stroke();ctx.setLineDash([]);
    const[lx,ly]=cs[0],tx=tileLabel(i),tw=ctx.measureText(tx).width+fz*.8;ctx.fillStyle=col;ctx.fillRect(lx,ly,tw,fz*1.4);ctx.fillStyle='#fff';ctx.fillText(tx,lx+fz*.4,ly+fz*.22)})}
  if(o.ui&&S&&t){ctx.setLineDash([]);const D=cur.layout!=='whole'&&cur.dest[cur.sel];if(D){const cs=quadI(cur.sel,ctx);ctx.lineWidth=4/k;ctx.strokeStyle='#ff5a36';ctx.stroke();const dpr=Math.min(2,window.devicePixelRatio||1),fz=13*dpr/k;ctx.font='700 '+fz+'px Rubik,sans-serif';ctx.textBaseline='top';const tx=tileLabel(cur.sel),tw=ctx.measureText(tx).width+fz*.8;ctx.fillStyle='#ff5a36';ctx.fillRect(cs[0][0],cs[0][1],tw,fz*1.4);ctx.fillStyle='#fff';ctx.fillText(tx,cs[0][0]+fz*.4,cs[0][1]+fz*.22)}
+  if(drag&&drag.kind==='row'&&drag.moved&&drag.over>=0&&cur.grid){const gr=cur.grid,a=rowOf(gr,drag.i),b=rowOf(gr,drag.over);if(b>=0&&a!==b)gridRows(gr)[b].js.forEach(j=>{const ti=gr.assign[j];if(!cur.dest[ti])return;quadI(ti,ctx);ctx.fillStyle='rgba(255,90,54,.3)';ctx.fill();ctx.setLineDash([10/k,6/k]);ctx.lineWidth=4/k;ctx.strokeStyle='#ff5a36';ctx.stroke()})}
   if(drag&&drag.kind==='swap'&&drag.moved){const T=cur.dest[drag.over];if(T&&drag.over!==drag.i){quadI(drag.over,ctx);ctx.fillStyle='rgba(255,90,54,.3)';ctx.fill();ctx.setLineDash([10/k,6/k]);ctx.lineWidth=4/k;ctx.strokeStyle='#ff5a36';ctx.stroke()}}}
  ctx.restore()}
 const emptyNo=i=>cur.zt.tiles.slice(0,i+1).filter(T=>T.empty).length;
@@ -998,7 +1021,7 @@ async function useShots(files,add){files=[...files].filter(isImg);if(!files.leng
  const imgs=[];for(const f of files){try{imgs.push(await loadImg(URL.createObjectURL(f)))}catch(e){toast(e.message)}}if(!imgs.length)return;
  const tok=cur.tok=(cur.tok||0)+1;show('ed');$('#busy').hidden=false;$('#busy-t').textContent='Reading the frame…';
  try{cur.F=await cur.Fp}catch(e){$('#busy').hidden=true;toast('This frame file couldn’t be opened.');show('pv');return}
- if(add)syncPages();else{cur.pages=[];cur.boxPri=8;cur.aiFailed=false;cur.layout='whole';cur.t=null;cur.shot=null;cur.zt=null;cur.S=null;cur.empties=0;cur.gap=null}
+ if(add)syncPages();else{cur.pages=[];cur.boxPri=8;cur.aiFailed=false;cur.layout='whole';cur.t=null;cur.shot=null;cur.zt=null;cur.S=null;cur.empties=0;cur.gap=null;cur.blkW=1;cur.blkH=1}
  cur.detecting=true;cur.sel=-1;$('#st-dot').className='dot';$('#st-t').textContent='Finding faces…';$('#st-s').textContent='';syncTileUI();
  const start=cur.pages.length,total=start+imgs.length,fresh=[];
  for(let i=0;i<imgs.length;i++){const lab=total>1?'Screenshot '+(start+i+1)+' of '+total+': ':'';$('#busy-t').textContent=lab+'Starting the face finder…';await new Promise(r=>setTimeout(r,20));
@@ -1011,10 +1034,10 @@ function removePage(i){if(!cur.pages||cur.detecting)return;syncPages();cur.pages
  assemble();assignFaces();cur.hist=[];cur.hi=-1;runAI();commit();syncTileUI();draw();toast('Screenshot removed.')}
 $('#sh-list').addEventListener('click',e=>{const b=e.target.closest('[data-pg]');if(b)removePage(+b.dataset.pg)});
 function assignFaces(){if(!cur.zt)return;cur.zt.tiles.forEach(T=>{T.faces=[]});cur.faces.forEach((b,i)=>{const T=cur.zt.tiles.find(T=>!T.empty&&b.x+b.w/2>=T.x&&b.x+b.w/2<=T.x+T.w&&b.y+b.h/2>=T.y&&b.y+b.h/2<=T.y+T.h);if(T)T.faces.push(i)})}
-const snap=()=>JSON.stringify({Gp:cur.gap,E:cur.empties,t:cur.t,L:cur.layout,G:cur.grid,O:cur.zoi,B:cur.zt?cur.zt.tiles.map(T=>T.empty?[T.x,T.y,T.w,T.h,1]:[T.x,T.y,T.w,T.h]):null,T:cur.zt?cur.zt.tiles.map(T=>[T.z,T.cx,T.cy,T.hidden,...PTK.map(k=>T[k])]):null});
+const snap=()=>JSON.stringify({Bk:[cur.blkW||1,cur.blkH||1],Gp:cur.gap,E:cur.empties,t:cur.t,L:cur.layout,G:cur.grid,O:cur.zoi,B:cur.zt?cur.zt.tiles.map(T=>T.empty?[T.x,T.y,T.w,T.h,1]:[T.x,T.y,T.w,T.h]):null,T:cur.zt?cur.zt.tiles.map(T=>[T.z,T.cx,T.cy,T.hidden,...PTK.map(k=>T[k])]):null});
 function commit(){const s=snap();if(cur.hist[cur.hi]===s)return;cur.hist=cur.hist.slice(0,cur.hi+1);cur.hist.push(s);if(cur.hist.length>100)cur.hist.shift();cur.hi=cur.hist.length-1;histBtns()}
 function histBtns(){$('#b-undo').disabled=cur.hi<=0;$('#b-redo').disabled=cur.hi>=cur.hist.length-1}
-function undo(d){const i=cur.hi+d;if(i<0||i>=cur.hist.length)return;cur.hi=i;const o=JSON.parse(cur.hist[i]);cur.gap=o.Gp??null;cur.empties=o.E||0;cur.t=o.t;cur.layout=o.L;cur.grid=o.G;
+function undo(d){const i=cur.hi+d;if(i<0||i>=cur.hist.length)return;cur.hi=i;const o=JSON.parse(cur.hist[i]);cur.gap=o.Gp??null;cur.blkW=o.Bk?o.Bk[0]:1;cur.blkH=o.Bk?o.Bk[1]:1;cur.empties=o.E||0;cur.t=o.t;cur.layout=o.L;cur.grid=o.G;
  if(o.B){const key=a=>JSON.stringify(a);if(!cur.zt||key(cur.zt.tiles.map(T=>T.empty?[T.x,T.y,T.w,T.h,1]:[T.x,T.y,T.w,T.h]))!==key(o.B)){cur.zt={bg:cur.zt?cur.zt.bg:'rgb(26,26,26)',tiles:o.B.map(b=>{const T=newTile(b[0],b[1],b[2],b[3]);if(b[4]){T.empty=true;T.faces=[]}return T})};assignFaces()}}else cur.zt=null;if(o.O!==undefined)cur.zoi=o.O;
  if(o.T&&cur.zt)o.T.forEach((a,j)=>{Object.assign(cur.zt.tiles[j],{z:a[0],cx:a[1],cy:a[2],hidden:a[3]});PTK.forEach((k,q)=>{if(a[4+q]!==undefined)cur.zt.tiles[j][k]=a[4+q]})});if(cur.sel>=0&&cur.zt&&cur.zt.tiles[cur.sel].hidden)cur.sel=-1;rebuild();histBtns();syncTileUI();draw()}
 $('#b-undo').addEventListener('click',()=>undo(-1));$('#b-redo').addEventListener('click',()=>undo(1));
@@ -1039,11 +1062,11 @@ function syncTileUI(){const Z=cur.zt,has=!!(Z&&cur.shot);$('#p-tiles').hidden=!c
  const nR=has?realTiles().length:0,nOff=(cur.pages||[]).reduce((a,p)=>{const o=p.opts&&p.opts[p.bi??p.oi];return a+(o&&o.off||0)},0);$('#tl-info').textContent=has?'Found '+nR+' Zoom box'+(nR>1?'es':'')+(multi()?' across '+cur.pages.length+' screenshots':'')+', one per person’s window. Numbers match the photo.'+(nOff?' '+nOff+' camera-off tile'+(nOff>1?'s were':' was')+' left out (draw a box by hand in Check & edit boxes if you want '+(nOff>1?'them':'it')+').':''):'No Zoom boxes were found automatically, so the screenshot is used as one photo. You can mark the boxes by hand.';$('#tl-edit').textContent=has?'Check & edit boxes':'Mark boxes by hand';
  const no=cur.zopts?cur.zopts.length:0;$('#tl-opt').hidden=!(no>1);if(no>1){$('#tl-ot').textContent=cur.zoi<0?'Your own boxes':'Reading '+(cur.zoi+1)+' of '+no+(cur.zoi===0?' · best match':'');$('#tl-os').textContent=cur.zoi<0?'Use the arrows to go back to the automatic readings.':'Not right? Try other ways to split the boxes.'}
  const outN=has?Z.tiles.filter(T=>T.hidden&&!T.empty).length:0;$('#seg-lay').querySelectorAll('button').forEach(b=>{const mp=(multi()||cur.empties>0)&&b.dataset.v!=='grid';b.disabled=!has||mp||(b.dataset.v==='whole'&&outN>0);b.title=mp?(multi()?'With several screenshots, everyone is packed into one rectangle.':'Empty boxes only work with Rearrange. Remove them to use this layout.'):b.dataset.v==='whole'&&outN?'Whole photo would show the removed boxes again. Bring them back first.':'';b.setAttribute('aria-pressed',b.dataset.v===(has?cur.layout:'whole'))});
- const tm=has&&cur.layout!=='whole';$('#tl-tools').hidden=!tm;$('#tl-drag').hidden=!tm;{const sw=$('#seg-drag [data-v=swap]');sw.hidden=cur.layout!=='grid';const dm=cur.layout!=='grid'&&dragMode==='swap'?'pan':dragMode;$('#seg-drag').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===dm))}
+ const tm=has&&cur.layout!=='whole';$('#tl-tools').hidden=!tm;$('#tl-drag').hidden=!tm;{const sw=$('#seg-drag [data-v=swap]');sw.hidden=$('#seg-drag [data-v=row]').hidden=cur.layout!=='grid';const dm=cur.layout!=='grid'&&(dragMode==='swap'||dragMode==='row')?'pan':dragMode;$('#seg-drag').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===dm))}
  const hid=has?Z.tiles.filter(T=>T.hidden&&!T.empty).length:0;$('#tl-show').hidden=!hid;$('#tl-show').textContent='Bring back '+hid+' removed box'+(hid>1?'es':'');
  {const ne=cur.empties||0;$('#em-box').hidden=!has;$('#em-rm').disabled=!ne;const selE=cur.sel>=0&&cur.zt.tiles[cur.sel]&&cur.zt.tiles[cur.sel].empty;$('#em-rm').textContent=selE?'Remove this empty box':ne>1?'Remove empty box ('+ne+')':'Remove empty box';$('#em-note').textContent=ne?ne+' empty box'+(ne>1?'es':'')+' (new ones start in the bottom corners). Click one to make it thinner with Width; the rest of its row widens to fill the space. Drag '+(ne>1?'them':'it')+' to swap places with anyone.':'Adds an empty space the size of a box, in a bottom corner and the same colour as the background. Use it to keep people clear of the frame’s design.'}
  const T=tm&&cur.sel>=0?Z.tiles[cur.sel]:null;$('#tl-sel').hidden=!T;$('#tl-hint').hidden=!!T||!tm;
- if(T){$('#tz-r').closest('.row').hidden=$('#tz-auto').hidden=!!T.empty;$('#tz-hide').textContent=T.empty?'Remove this empty box':'Remove from photo';$('#tl-name').textContent=T.empty?tileLabel(cur.sel)+' box':'Box '+tileLabel(cur.sel)+(T.faces.length?' · '+T.faces.length+' face'+(T.faces.length>1?'s':''):'');if(document.activeElement!==$('#tz-r'))$('#tz-r').value=Math.round(T.z*100);if(document.activeElement!==$('#tz-n'))$('#tz-n').value=Math.round(T.z*100)}}
+ if(T){{const gr=cur.grid,on=cur.layout==='grid'&&gr&&gr.base,r=on?rowOf(gr,cur.sel):-1,n=on?gridRows(gr).length:0;$('#tz-up').hidden=$('#tz-down').hidden=!on||n<2;$('#tz-up').disabled=r<=0;$('#tz-down').disabled=r<0||r>=n-1}$('#tz-r').closest('.row').hidden=$('#tz-auto').hidden=!!T.empty;$('#tz-hide').textContent=T.empty?'Remove this empty box':'Remove from photo';$('#tl-name').textContent=T.empty?tileLabel(cur.sel)+' box':'Box '+tileLabel(cur.sel)+(T.faces.length?' · '+T.faces.length+' face'+(T.faces.length>1?'s':''):'');if(document.activeElement!==$('#tz-r'))$('#tz-r').value=Math.round(T.z*100);if(document.activeElement!==$('#tz-n'))$('#tz-n').value=Math.round(T.z*100)}}
 $('#seg-lay').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||!cur.zt)return;cur.sel=-1;placeLayout(b.dataset.v);commit();syncTileUI();draw()});
 $('#tl-list').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b||!cur.zt)return;const i=+b.dataset.i,T=cur.zt.tiles[i];
  if(cur.sel===i&&cur.layout!=='whole'){selBox(-1);return}
@@ -1067,20 +1090,22 @@ function setOut(idx,v){const Z=cur.zt;if(!Z||cur.detecting)return;if(idx.length=
  commit();syncTileUI();draw();
  toast(v?(idx.length>1?idx.length+' boxes':'Box '+(idx[0]+1))+' removed. Re-arranged the '+left+' left to close the gap (Keep layout puts them back in place).':(idx.length>1?idx.length+' boxes':'Box '+(idx[0]+1))+' brought back.')}
 $('#tl-list').addEventListener('click',e=>{const b=e.target.closest('button[data-rm]');if(!b||!cur.zt)return;e.stopPropagation();const i=+b.dataset.rm;setOut([i],!cur.zt.tiles[i].hidden)},true);
-function setHidden(T,v){T.hidden=v;if(cur.layout==='grid'){cur.grid=gridLayout();rebuild();cur.t=baseT(coverScale())}else rebuild()}
+function setHidden(T,v){T.hidden=v;if(cur.layout==='grid'){cur.grid=gridLayout();if(blkOn())applyBlock(cur.grid);rebuild();cur.t=baseT(coverScale())}else rebuild()}
 /* adding or removing an empty box keeps everything else as it was: the photo's scale and position, each box's zoom
    and adjustments, and the order after any swaps. Only the grid itself is re-flowed around the change. */
 function gridOrder(){const g=cur.grid,Z=cur.zt;if(cur.layout!=='grid'||!g||!Z)return null;return g.assign.map((ti,ci)=>({T:Z.tiles[ti],c:g.cells[ci]})).filter(o=>o.T&&o.c).sort((a,b)=>Math.abs(a.c.y-b.c.y)>Math.min(a.c.h,b.c.h)/2?a.c.y-b.c.y:a.c.x-b.c.x).map(o=>o.T)}
 /* empty boxes still sitting in their default bottom-corner spots stay in the corners; ones you moved stay where you put them */
 function cornerEmpties(seq){const g=cur.grid;if(!g||!g.rows||g.rows.reduce((a,k)=>a+k,0)!==seq.length)return[];const ne=seq.filter(T=>T.empty).length,E=[...emptyCells(g.rows,ne)].sort((a,b)=>a-b);return E.map(k=>seq[k]).filter(T=>T&&T.empty)}
 function relayoutKeep(seq,removed){const Z=cur.zt,dc=cornerEmpties(seq);syncEmpties();const fill=seq.filter(T=>T!==removed&&Z.tiles.includes(T)&&!dc.includes(T)),corner=dc.filter(T=>T!==removed&&Z.tiles.includes(T)).concat(Z.tiles.filter(T=>T.empty&&!seq.includes(T)));
- const t0=cur.t,sel=cur.sel>=0?Z.tiles[cur.sel]:null;cur.grid=gridLayout({fill,corner});corner.filter(T=>!seq.includes(T)).forEach(T=>{T.z=1;T.cx=T.x+T.w/2;T.cy=T.y+T.h/2});rebuild();cur.t=t0;cur.sel=sel&&Z.tiles.includes(sel)?Z.tiles.indexOf(sel):-1;if(cur.sel>=0)rebuild()}
+ const t0=cur.t,sel=cur.sel>=0?Z.tiles[cur.sel]:null;cur.grid=gridLayout({fill,corner});if(blkOn())applyBlock(cur.grid);corner.filter(T=>!seq.includes(T)).forEach(T=>{T.z=1;T.cx=T.x+T.w/2;T.cy=T.y+T.h/2});rebuild();cur.t=t0;cur.sel=sel&&Z.tiles.includes(sel)?Z.tiles.indexOf(sel):-1;if(cur.sel>=0)rebuild()}
 function removeEmpty(i){const Z=cur.zt;if(!Z||cur.detecting)return;if(!(i>=0&&Z.tiles[i]&&Z.tiles[i].empty)){i=-1;for(let j=Z.tiles.length-1;j>=0;j--)if(Z.tiles[j].empty){i=j;break}}if(i<0)return;
  const seq=gridOrder(),gone=Z.tiles[i];if(cur.sel===i)cur.sel=-1;const selT=cur.sel>=0?Z.tiles[cur.sel]:null;Z.tiles.splice(i,1);cur.sel=selT?Z.tiles.indexOf(selT):-1;cur.empties=Math.max(0,(cur.empties||0)-1);
  if(seq)relayoutKeep(seq,gone);else runAI('grid');commit();syncTileUI();draw();toast(cur.empties?'Empty box removed. '+cur.empties+' left.':'Empty box removed. Back to just the people.')}
 function setEmpties(n){if(!cur.zt||cur.detecting)return;n=Math.max(0,Math.min(60,n));if(n===(cur.empties||0))return;const add=n>(cur.empties||0),seq=gridOrder();cur.empties=n;
  if(seq)relayoutKeep(seq);else{cur.sel=-1;runAI('grid')}commit();syncTileUI();draw();toast(add?'Empty box added in a bottom corner. Your scaling and adjustments are kept.':n?'Empty box removed. '+n+' left.':'Empty box removed. Back to just the people.')}
 $('#em-add').addEventListener('click',()=>setEmpties((cur.empties||0)+1));$('#em-rm').addEventListener('click',()=>removeEmpty(cur.sel));
+const moveRow=d=>{const gr=cur.grid;if(cur.sel<0||!gr)return;const r=rowOf(gr,cur.sel);if(swapRows(r,r+d)){commit();syncTileUI();draw();toast('Row moved '+(d<0?'up':'down')+'.')}};
+$('#tz-up').addEventListener('click',()=>moveRow(-1));$('#tz-down').addEventListener('click',()=>moveRow(1));
 $('#tl-show').addEventListener('click',()=>{setOut(cur.zt.tiles.map((T,i)=>i).filter(i=>cur.zt.tiles[i].hidden),false)});
 $('#tz-hide').addEventListener('click',()=>{if(cur.sel<0)return;setOut([cur.sel],true)});
 $('#tz-auto').addEventListener('click',()=>{const T=cur.zt.tiles[cur.sel];if(!T)return;autoZoom(T,curAspect(T));rebuild();commit();syncTileUI();draw()});
@@ -1102,7 +1127,8 @@ $('#ctrls').innerHTML=CTRLS.filter(c=>c.k!=='rot').map(ctrlRow).join('');$('#ctr
 const PC={scale:['ps',100],w:['psx',100],h:['psy',100],rot:['r',1],x:['ox',1],y:['oy',-1]};
 const selT=()=>cur.zt&&cur.layout!=='whole'&&cur.sel>=0?cur.zt.tiles[cur.sel]:null;
 function syncCtrls(){if(!cur.t)return;const T=selT(),E=!!(T&&T.empty);
- {const gr=cur.grid,on=cur.layout==='grid'&&!!gr&&!!gr.base&&!T;$('#gap-row').hidden=!on;if(on){const mx=Math.max(20,Math.round(Math.min(gr.W,gr.H)*.08)),v=Math.round(gr.g??0);$('#r-gap').max=$('#n-gap').max=mx;if(document.activeElement!==$('#r-gap'))$('#r-gap').value=v;if(document.activeElement!==$('#n-gap'))$('#n-gap').value=v}}
+ {const on=!!T&&!E&&cur.layout==='grid';$('#bw-row').hidden=!on;if(on){const v=Math.round((T.pw??1)*100);if(document.activeElement!==$('#r-bw'))$('#r-bw').value=v;if(document.activeElement!==$('#n-bw'))$('#n-bw').value=v}}
+ {const gr=cur.grid,on=cur.layout==='grid'&&!!gr&&!!gr.base&&!T;$('#gap-row').hidden=$('#bkw-row').hidden=$('#bkh-row').hidden=!on;if(on)[['bkw',cur.blkW],['bkh',cur.blkH]].forEach(([k,v])=>{v=Math.round((v||1)*100);if(document.activeElement!==$('#r-'+k))$('#r-'+k).value=v;if(document.activeElement!==$('#n-'+k))$('#n-'+k).value=v});if(on){const mx=Math.max(20,Math.round(Math.min(gr.W,gr.H)*.08)),v=Math.round(gr.g??0);$('#r-gap').max=$('#n-gap').max=mx;if(document.activeElement!==$('#r-gap'))$('#r-gap').value=v;if(document.activeElement!==$('#n-gap'))$('#n-gap').value=v}}
  ['scale','y','x','h','rot'].forEach(k=>{$('#r-'+k).closest('.row').hidden=E});document.querySelectorAll('[data-q=rl],[data-q=rr],[data-q=flip]').forEach(b=>b.hidden=E);
  {const r=$('#r-w'),c=CTRLS.find(c=>c.k==='w');r.min=E?20:c.min;r.max=E?100:c.max;$('#n-w').min=r.min;$('#n-w').max=r.max;r.closest('.row').querySelector('label').textContent=E?'Box width':'Width'}
  const bn=T?(T.empty?tileLabel(cur.sel).toLowerCase()+' box':'box '+tileLabel(cur.sel)):'';$('#adj-h').textContent=T?'Adjust '+bn:'Adjust';$('#adj-note').hidden=!T;if(T)$('#adj-note').textContent='These controls now change '+bn+' only. Click the box again, or “Done with this box”, to adjust the whole photo.';
@@ -1112,6 +1138,10 @@ function syncCtrls(){if(!cur.t)return;const T=selT(),E=!!(T&&T.empty);
  if(document.activeElement!==r)r.value=v;if(document.activeElement!==n)n.value=Math.round(v*10)/10}}
 const onCtrl=e=>{const k=e.target.dataset.k,c=CTRLS.find(x=>x.k===k),v=parseFloat(e.target.value);if(!c||!cur.t||!isFinite(v))return;const T=selT();
  if(T&&T.empty&&k==='w'){T.ew=Math.max(.2,Math.min(1,v/100));rebuild()}else if(T){const P=PC[k];T[P[0]]=(k==='scale'||k==='w'||k==='h')?Math.max(.05,v/P[1]):v/P[1];rebuild()}else c.set(cur.t,v);draw()};
+const onBw=e=>{const T=selT(),v=parseFloat(e.target.value);if(!T||T.empty||!isFinite(v))return;T.pw=Math.max(.5,Math.min(2,v/100));rebuild();draw()};
+['#r-bw','#n-bw'].forEach(q=>{$(q).addEventListener('input',onBw);$(q).addEventListener('change',e=>{onBw(e);if(cur.t)commit()})});
+const onBlk=e=>{const gr=cur.grid,v=parseFloat(e.target.value);if(!gr||!gr.base||cur.layout!=='grid'||!isFinite(v))return;const f=Math.max(.3,Math.min(2,v/100));if(/bkw/.test(e.target.id))cur.blkW=f;else cur.blkH=f;applyBlock(gr);rebuild();draw()};
+['#r-bkw','#n-bkw','#r-bkh','#n-bkh'].forEach(q=>{$(q).addEventListener('input',onBlk);$(q).addEventListener('change',e=>{onBlk(e);if(cur.t)commit()})});
 const onGap=e=>{const gr=cur.grid;const v=parseFloat(e.target.value);if(!gr||!gr.base||cur.layout!=='grid'||!isFinite(v))return;const g=Math.max(0,Math.min(+e.target.max||60,v));cur.gap=g;respace(gr,g);rebuild();draw()};
 ['#r-gap','#n-gap'].forEach(q=>{$(q).addEventListener('input',onGap);$(q).addEventListener('change',e=>{onGap(e);if(cur.t)commit()})});
 ['#ctrls','#ctrls-rot'].forEach(q=>{$(q).addEventListener('input',onCtrl);$(q).addEventListener('change',()=>{if(cur.t)commit()})});
@@ -1132,7 +1162,7 @@ function gesture(){const a=[...ptrs.values()];if(a.length===1)return{x:a[0][0],y
 cv.addEventListener('pointerdown',e=>{if(!cur.t||cur.detecting)return;cv.setPointerCapture(e.pointerId);const p=fpt(e);ptrs.set(e.pointerId,p);
  if(ptrs.size===1){const hi=hitTile(p);
   if(hi>=0&&cur.layout!=='whole'){const T=cur.zt.tiles[hi],cr=cropFor(T,cur.dest[hi]),was=cur.sel===hi;if(!was){cur.sel=hi;rebuild()}
-   drag={kind:cur.layout==='grid'&&(dragMode==='swap'||T.empty)?'swap':dragMode==='move'?'move':'pan',i:hi,p0:p,c0:[cr.x+cr.w/2,cr.y+cr.h/2],o0:[T.ox,T.oy],over:hi,moved:false,was}}
+   drag={kind:cur.layout==='grid'&&dragMode==='row'?'row':cur.layout==='grid'&&(dragMode==='swap'||T.empty)?'swap':dragMode==='move'?'move':'pan',i:hi,p0:p,c0:[cr.x+cr.w/2,cr.y+cr.h/2],o0:[T.ox,T.oy],over:hi,moved:false,was}}
   else{drag={kind:'photo',tap:hi,p0:p,desel:cur.sel>=0&&hi<0}}syncTileUI()}
  else drag={kind:'photo'};
  g0={g:gesture(),t:{...cur.t}};draw()});
@@ -1140,12 +1170,13 @@ cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId)||!g0||!drag)retu
  if(drag.kind==='photo'&&drag.p0&&Math.hypot(p[0]-drag.p0[0],p[1]-drag.p0[1])*view.k>6)drag.moved=true;
  if(drag.kind==='photo'){const g=gesture(),t0=g0.t;let s=t0.s;if(ptrs.size>1&&g0.g.d>0)s=Math.max(.001,t0.s*g.d/g0.g.d);const r=s/t0.s;cur.t.s=s;cur.t.x=g.x+(t0.x-g0.g.x)*r;cur.t.y=g.y+(t0.y-g0.g.y)*r;draw();return}
  if(Math.hypot(p[0]-drag.p0[0],p[1]-drag.p0[1])*view.k>6)drag.moved=true;
- if(drag.kind==='swap'){drag.over=hitTile(p);draw();return}
+ if(drag.kind==='swap'||drag.kind==='row'){drag.over=hitTile(p);draw();return}
  const T=cur.zt.tiles[drag.i],D=cur.dest[drag.i],s0=toSrc(drag.p0[0],drag.p0[1],cur.t,cur.S),s1=toSrc(p[0],p[1],cur.t,cur.S);
  if(drag.kind==='move'){T.ox=drag.o0[0]+s1[0]-s0[0];T.oy=drag.o0[1]+s1[1]-s0[1];rebuild();draw();return}
  const a=pTi(drag.i,...s0),b=pTi(drag.i,...s1),k=cropFor(T,D).w/D.w;
  T.cx=drag.c0[0]-(b[0]-a[0])*k;T.cy=drag.c0[1]-(b[1]-a[1])*k;const c2=cropFor(T,D);T.cx=c2.x+c2.w/2;T.cy=c2.y+c2.h/2;rebuild();draw()});
 const endPtr=e=>{if(!ptrs.delete(e.pointerId))return;if(ptrs.size){drag={kind:'photo'};g0={g:gesture(),t:{...cur.t}};return}
+ if(drag&&drag.kind==='row'&&drag.moved&&drag.over>=0){const gr=cur.grid,a=rowOf(gr,drag.i),b=rowOf(gr,drag.over);if(a!==b&&swapRows(a,b))toast('Rows swapped.')}
  if(drag&&drag.kind==='swap'&&drag.moved&&drag.over>=0&&drag.over!==drag.i){const A=cur.grid.assign,ia=A.indexOf(drag.i),ib=A.indexOf(drag.over);if(ia>=0&&ib>=0){A[ia]=drag.over;A[ib]=drag.i;rebuild()}}
  const d=drag;g0=null;drag=null;
  if(d&&d.kind==='photo'&&!d.moved){if(d.tap>=0){selBox(d.tap);commit();return}if(d.desel){selBox(-1);return}}
@@ -1250,7 +1281,7 @@ $('#dl-again').addEventListener('click',()=>{$('#dl-form').hidden=false;$('#dl-d
 $('#dl-new').addEventListener('click',()=>{closeModal();show('pv')});
 $('#dl-home').addEventListener('click',()=>{closeModal();show('lib')});
 
-if(location.hostname==='localhost')window.__hf={gr0:()=>({cells:cur.grid.cells,e:cur.grid.assign.map(t=>!!cur.zt.tiles[t].empty)}),tl:()=>({t:cur.t,tiles:cur.zt.tiles.map(T=>({z:+T.z.toFixed(3),ps:T.ps,e:!!T.empty})),order:(gridOrder()||[]).map(T=>cur.zt.tiles.indexOf(T))}),gr:()=>cur.grid&&{rows:cur.grid.rows,empty:cur.grid.cells.filter((c,j)=>cur.zt.tiles[cur.grid.assign[j]].empty),cells:cur.grid.cells.filter((c,j)=>!cur.zt.tiles[cur.grid.assign[j]].empty)},emptyIdx:()=>cur.zt.tiles.map((T,i)=>T.empty?i:-1).filter(i=>i>=0),detectTiles,loadImg,findBoxes,mk,zoomConfigs,detectFaces,boxPt:i=>{const D=cur.dest[i],[fx,fy]=toFrame(...pT(i,D.x+D.w/2,D.y+D.h/2),cur.t,cur.S),r=cv.getBoundingClientRect();return[r.left+fx/cur.F.W*r.width,r.top+fy/cur.F.H*r.height]},st:()=>({ty:cur.t&&cur.t.y,layout:cur.layout,sel:cur.sel,T:cur.zt&&cur.zt.tiles.map(T=>[T.r,T.ps,T.ox])})};
+if(location.hostname==='localhost')window.__hf={asg:()=>cur.grid.assign,gr0:()=>({cells:cur.grid.cells,e:cur.grid.assign.map(t=>!!cur.zt.tiles[t].empty)}),tl:()=>({t:cur.t,tiles:cur.zt.tiles.map(T=>({z:+T.z.toFixed(3),ps:T.ps,e:!!T.empty})),order:(gridOrder()||[]).map(T=>cur.zt.tiles.indexOf(T))}),gr:()=>cur.grid&&{rows:cur.grid.rows,empty:cur.grid.cells.filter((c,j)=>cur.zt.tiles[cur.grid.assign[j]].empty),cells:cur.grid.cells.filter((c,j)=>!cur.zt.tiles[cur.grid.assign[j]].empty)},emptyIdx:()=>cur.zt.tiles.map((T,i)=>T.empty?i:-1).filter(i=>i>=0),detectTiles,loadImg,findBoxes,mk,zoomConfigs,detectFaces,boxPt:i=>{const D=cur.dest[i],[fx,fy]=toFrame(...pT(i,D.x+D.w/2,D.y+D.h/2),cur.t,cur.S),r=cv.getBoundingClientRect();return[r.left+fx/cur.F.W*r.width,r.top+fy/cur.F.H*r.height]},st:()=>({ty:cur.t&&cur.t.y,layout:cur.layout,sel:cur.sel,T:cur.zt&&cur.zt.tiles.map(T=>[T.r,T.ps,T.ox])})};
 function startApp(){show('lib');renderLib();Store.init()}
 if(ss.get('hf_auth')==='1')unlock();else setTimeout(()=>$('#pw').focus(),50);
 }
